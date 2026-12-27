@@ -172,6 +172,8 @@ firebase emulators:start --only firestore &
 uv run pytest tests/test_firestore_operations.py -v
 ```
 
+The Firestore tests are skipped automatically when the emulator is not reachable.
+
 ## Project Structure
 
 ```
@@ -294,11 +296,12 @@ uv sync
 # Run tests
 uv run pytest tests/ -v
 
-# Format code
-uv run black src/ tests/
+# Format and lint
+uv run ruff format
+uv run ruff check
 
 # Type checking
-uv run mypy src/
+uv run mypy
 ```
 
 ## License

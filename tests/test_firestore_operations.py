@@ -30,6 +30,8 @@ from src.db import (
     update_discord_message_id,
 )
 
+pytestmark = pytest.mark.emulator
+
 
 @pytest.fixture(scope="module")
 def firestore_client():
