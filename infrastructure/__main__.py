@@ -100,6 +100,50 @@ error_log_policy = gcp.monitoring.AlertPolicy(
     project=project,
 )
 
+# Alert Policy for a stalled pipeline. A paused scheduler produces no errors, so
+# the error-log policy above stays silent. The hourly search-scheduler calls the
+# searcher every hour (even when processing is disabled, the call is still a
+# request), so no searcher requests for three hours means the scheduler is
+# paused or broken. This also fires during an intentional seasonal pause; see
+# OPERATIONS.md.
+searcher_stalled_policy = gcp.monitoring.AlertPolicy(
+    "searcher-stalled-policy",
+    display_name="Searcher not invoked",
+    combiner="OR",
+    conditions=[
+        gcp.monitoring.AlertPolicyConditionArgs(
+            display_name="No searcher requests for 3 hours",
+            condition_absent=gcp.monitoring.AlertPolicyConditionConditionAbsentArgs(
+                filter=(
+                    'resource.type="cloud_run_revision" '
+                    'AND resource.labels.service_name="searcher" '
+                    'AND metric.type="run.googleapis.com/request_count"'
+                ),
+                duration="10800s",
+                aggregations=[
+                    gcp.monitoring.AlertPolicyConditionConditionAbsentAggregationArgs(
+                        alignment_period="3600s",
+                        per_series_aligner="ALIGN_SUM",
+                        cross_series_reducer="REDUCE_SUM",
+                    )
+                ],
+            ),
+        )
+    ],
+    notification_channels=[email_channel.name],
+    alert_strategy=gcp.monitoring.AlertPolicyAlertStrategyArgs(auto_close="86400s"),
+    documentation=gcp.monitoring.AlertPolicyDocumentationArgs(
+        mime_type="text/markdown",
+        content=(
+            "The searcher has not been invoked for 3 hours. Check "
+            "`gcloud scheduler jobs list --location=us-central1` for a PAUSED "
+            "`search-scheduler`. If the pause is intentional (off-season), this "
+            "alert is expected."
+        ),
+    ),
+    project=project,
+)
+
 # 2. Firestore Database
 # Note: App Engine apps (and thus Firestore) are often created manually or once per project.
 # We'll assume it exists or try to create it if it doesn't conflict.

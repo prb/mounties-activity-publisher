@@ -96,6 +96,13 @@ Cloud Tasks queues: `search-queue`, `scrape-queue` (dormant) and
 An alert policy emails on any `ERROR`-severity Cloud Run log entry, so a
 failed run should produce an email as well as a log line.
 
+A second policy, `Searcher not invoked`, emails when the `searcher` service
+receives no requests for three hours. The hourly `search-scheduler` calls it
+even while processing is disabled, so this catches a paused or broken
+scheduler, which produces no errors. It also fires during an intentional
+seasonal pause (see *Seasonal Pause*); the incident auto-closes after 24 hours
+and can be ignored, or the policy disabled in the console until ski season.
+
 ### Prerequisites
 
 - Ensure your user account has the `Cloud Run Invoker` role for the function.
