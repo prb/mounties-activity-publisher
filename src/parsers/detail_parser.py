@@ -1,10 +1,18 @@
 """Parser for Mountaineers activity detail pages."""
 
 from datetime import datetime
+
 from lxml import html
+from lxml.html import HtmlElement
 
 from ..models import Activity, Leader, Place
 from .helpers import parse_activity_date, parse_difficulty_rating
+
+# XPath for the content div of the "Route/Place" tab on a detail page.
+_PLACE_TAB_CONTENT = (
+    "//div[@class='tab-title' and contains(string(.),'Route/Place')]"
+    "/following-sibling::div[@class='tab-content']"
+)
 
 
 def parse_activity_detail(html_content: str, activity_url: str) -> Activity:
@@ -51,7 +59,7 @@ def parse_activity_detail(html_content: str, activity_url: str) -> Activity:
     )
 
 
-def extract_title(tree) -> str:
+def extract_title(tree: HtmlElement) -> str:
     """
     Extract activity title.
 
@@ -62,10 +70,10 @@ def extract_title(tree) -> str:
         raise ValueError("Could not find activity title")
 
     # Join and clean whitespace
-    return ' '.join(''.join(title_nodes).split())
+    return " ".join("".join(title_nodes).split())
 
 
-def extract_activity_type(tree) -> str:
+def extract_activity_type(tree: HtmlElement) -> str:
     """
     Extract activity type.
 
@@ -76,10 +84,10 @@ def extract_activity_type(tree) -> str:
         return ""
 
     # Join and clean whitespace
-    return ' '.join(''.join(type_nodes).split())
+    return " ".join("".join(type_nodes).split())
 
 
-def extract_description(tree) -> str:
+def extract_description(tree: HtmlElement) -> str:
     """
     Extract activity description.
 
@@ -90,10 +98,10 @@ def extract_description(tree) -> str:
         return ""
 
     # Join and clean whitespace
-    return ' '.join(''.join(desc_nodes).split())
+    return " ".join("".join(desc_nodes).split())
 
 
-def extract_activity_date(tree) -> datetime:
+def extract_activity_date(tree: HtmlElement) -> datetime:
     """
     Extract and parse activity date, converting from Pacific time to UTC.
 
@@ -107,7 +115,7 @@ def extract_activity_date(tree) -> datetime:
     return parse_activity_date(date_nodes[0])
 
 
-def extract_difficulty_rating(tree) -> list[str]:
+def extract_difficulty_rating(tree: HtmlElement) -> list[str]:
     """
     Extract difficulty rating(s).
 
@@ -119,10 +127,10 @@ def extract_difficulty_rating(tree) -> list[str]:
     if not text_nodes:
         return []
 
-    return parse_difficulty_rating(''.join(text_nodes))
+    return parse_difficulty_rating("".join(text_nodes))
 
 
-def extract_leader(tree) -> Leader:
+def extract_leader(tree: HtmlElement) -> Leader:
     """
     Extract leader information.
 
@@ -131,7 +139,9 @@ def extract_leader(tree) -> Leader:
       - Image: //div[@class='leaders']/div[@class='roster-contact']/img/@src
     """
     # Extract leader name
-    name_nodes = tree.xpath("//div[@class='leaders']/div[@class='roster-contact']/div[not(@class)]/text()")
+    name_nodes = tree.xpath(
+        "//div[@class='leaders']/div[@class='roster-contact']/div[not(@class)]/text()"
+    )
     if not name_nodes:
         raise ValueError("Could not find leader name")
 
@@ -145,8 +155,8 @@ def extract_leader(tree) -> Leader:
     img_url = img_nodes[0].strip()
 
     # Extract the profile URL (everything before @@)
-    if '@@' in img_url:
-        leader_permalink = img_url.split('@@')[0]
+    if "@@" in img_url:
+        leader_permalink = img_url.split("@@")[0]
     else:
         # Fallback: try to construct from image URL pattern
         raise ValueError(f"Could not extract leader permalink from image URL: {img_url}")
@@ -157,27 +167,26 @@ def extract_leader(tree) -> Leader:
     )
 
 
-def extract_place(tree) -> Place:
+def extract_place(tree: HtmlElement) -> Place:
     """
     Extract place/route information.
 
     XPaths:
-      - Name: //div[@class='tab-title' and contains(string(.),'Route/Place')]/following-sibling::div[@class='tab-content']/h3/text()
-      - URL: //div[@class='tab-title' and contains(string(.),'Route/Place')]/following-sibling::div[@class='tab-content']//a[contains(.,'See full')]/@href
+      - Name: <place tab content>/h3/text()
+      - URL: <place tab content>//a[contains(.,'See full')]/@href
+
+    where <place tab content> is the ``tab-content`` div following the
+    ``tab-title`` div that mentions 'Route/Place'.
     """
     # Extract place name
-    name_nodes = tree.xpath(
-        "//div[@class='tab-title' and contains(string(.),'Route/Place')]/following-sibling::div[@class='tab-content']/h3/text()"
-    )
+    name_nodes = tree.xpath(f"{_PLACE_TAB_CONTENT}/h3/text()")
     if not name_nodes:
         raise ValueError("Could not find place name")
 
-    place_name = ''.join(name_nodes).strip()
+    place_name = "".join(name_nodes).strip()
 
     # Extract place URL
-    url_nodes = tree.xpath(
-        "//div[@class='tab-title' and contains(string(.),'Route/Place')]/following-sibling::div[@class='tab-content']//a[contains(.,'See full')]/@href"
-    )
+    url_nodes = tree.xpath(f"{_PLACE_TAB_CONTENT}//a[contains(.,'See full')]/@href")
     if not url_nodes:
         raise ValueError("Could not find place URL")
 

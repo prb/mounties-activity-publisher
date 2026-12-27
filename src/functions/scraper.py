@@ -1,26 +1,23 @@
 """Detail Scraper Cloud Function - fetches activity details and stores in Firestore."""
 
 import logging
-from typing import Dict, Any
-from datetime import datetime, timezone
+from typing import Any
 
-from ..http_client import fetch_page
-from ..parsers import parse_activity_detail
+from ..config import is_processing_enabled
 from ..db import (
     create_activity,
     create_or_update_leader,
     create_or_update_place,
-    get_transaction,
     update_scrape_status,
 )
+from ..http_client import fetch_page
+from ..parsers import parse_activity_detail
 from ..tasks import enqueue_publish_task
-from ..config import is_processing_enabled
-
 
 logger = logging.getLogger(__name__)
 
 
-def scraper_handler(activity_url: str = None) -> Dict[str, Any]:
+def scraper_handler(activity_url: str | None = None) -> dict[str, Any]:
     """
     Handle a scrape task - fetch activity detail page and store in Firestore.
 
@@ -55,20 +52,17 @@ def scraper_handler(activity_url: str = None) -> Dict[str, Any]:
         if not is_processing_enabled():
             logger.info("Processing is disabled, skipping scrape task")
             return {
-                'status': 'skipped',
-                'reason': 'Processing is currently disabled',
+                "status": "skipped",
+                "reason": "Processing is currently disabled",
             }
 
         if not activity_url:
             return {
-                'status': 'error',
-                'error': 'Missing required parameter: activity_url',
+                "status": "error",
+                "error": "Missing required parameter: activity_url",
             }
 
         logger.info(f"Scraping activity: {activity_url}")
-
-        # Extract document ID from URL (final path segment)
-        activity_id = activity_url.rstrip('/').split('/')[-1]
 
         # Fetch activity detail page
         html = fetch_page(activity_url)
@@ -79,8 +73,9 @@ def scraper_handler(activity_url: str = None) -> Dict[str, Any]:
         logger.info(f"Parsed activity: {activity.title}")
 
         # Create/update leader and place documents
-        leader_id = create_or_update_leader(activity.leader)
-        place_id = create_or_update_place(activity.place)
+        create_or_update_leader(activity.leader)
+        if activity.place is not None:
+            create_or_update_place(activity.place)
 
         # Create activity document
         activity_ref = create_activity(activity)
@@ -100,8 +95,8 @@ def scraper_handler(activity_url: str = None) -> Dict[str, Any]:
         update_scrape_status("Green", success=True)
 
         return {
-            'status': 'success',
-            'activity_id': result_activity_id,
+            "status": "success",
+            "activity_id": result_activity_id,
         }
 
     except Exception as e:
@@ -112,6 +107,6 @@ def scraper_handler(activity_url: str = None) -> Dict[str, Any]:
         update_scrape_status(f"Red: {error_message}")
 
         return {
-            'status': 'error',
-            'error': error_message,
+            "status": "error",
+            "error": error_message,
         }

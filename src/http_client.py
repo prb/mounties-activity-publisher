@@ -1,19 +1,19 @@
 """HTTP client for fetching Mountaineers website pages."""
 
+import logging
 import os
 import uuid
-import logging
-import requests
 from urllib.parse import urlencode
 
+import requests
 
 logger = logging.getLogger(__name__)
 
 
 # Version is set via environment variable or defaults to "dev"
 # In production, this should be the Git SHA
-VERSION = os.environ.get('APP_VERSION', 'dev')
-USER_AGENT = f'mounties-activities-discord-publisher/{VERSION}'
+VERSION = os.environ.get("APP_VERSION", "dev")
+USER_AGENT = f"mounties-activities-discord-publisher/{VERSION}"
 
 # Default timeout for requests (in seconds)
 DEFAULT_TIMEOUT = 30
@@ -21,14 +21,16 @@ DEFAULT_TIMEOUT = 30
 # The Mountaineers has implemented Cloudflare scraper protection. A custom
 # bypass rule allows access to this specific listing URL (and its faceted-query
 # child path) when a custom header is present. See issue #31.
-APPROVED_URL = 'https://www.mountaineers.org/volunteer/volunteer-with-us/find-all-volunteer-activities'
-FACETED_QUERY_URL = f'{APPROVED_URL}/@@faceted_query'
+APPROVED_URL = (
+    "https://www.mountaineers.org/volunteer/volunteer-with-us/find-all-volunteer-activities"
+)
+FACETED_QUERY_URL = f"{APPROVED_URL}/@@faceted_query"
 
 # Header that identifies us to the bypass rule. The value is sourced from the
 # environment (Secret Manager in production) and must never be logged. A default
 # is provided so the app works before the secret is wired up.
-SCRAPER_HEADER_NAME = 'mtn-approved-scraper'
-SCRAPER_HEADER_VALUE = os.environ.get('MTN_SCRAPER_HEADER_VALUE', 'MountaineersDevRequest')
+SCRAPER_HEADER_NAME = "mtn-approved-scraper"
+SCRAPER_HEADER_VALUE = os.environ.get("MTN_SCRAPER_HEADER_VALUE", "MountaineersDevRequest")
 
 
 def _is_approved_url(url: str) -> bool:
@@ -61,7 +63,7 @@ def fetch_page(url: str, timeout: int = DEFAULT_TIMEOUT) -> str:
         True
     """
     headers = {
-        'User-Agent': USER_AGENT,
+        "User-Agent": USER_AGENT,
     }
 
     if _is_approved_url(url):
@@ -70,8 +72,8 @@ def fetch_page(url: str, timeout: int = DEFAULT_TIMEOUT) -> str:
         # Responses are served through Varnish and a stale (often empty) page
         # can be returned after a new activity is listed. Force a fresh copy
         # with both no-cache and a unique cache-buster query param.
-        headers['Cache-Control'] = 'no-cache'
-        separator = '&' if '?' in url else '?'
+        headers["Cache-Control"] = "no-cache"
+        separator = "&" if "?" in url else "?"
         url = f"{url}{separator}_cb={uuid.uuid4().hex}"
 
     response = requests.get(url, headers=headers, timeout=timeout)
@@ -80,7 +82,7 @@ def fetch_page(url: str, timeout: int = DEFAULT_TIMEOUT) -> str:
     return response.text
 
 
-def fetch_search_results(start_index: int = 0, activity_type: str = 'Backcountry Skiing') -> str:
+def fetch_search_results(start_index: int = 0, activity_type: str = "Backcountry Skiing") -> str:
     """
     Fetch activity listing results from the approved faceted-query endpoint.
 
@@ -103,8 +105,8 @@ def fetch_search_results(start_index: int = 0, activity_type: str = 'Backcountry
         True
     """
     params = {
-        'c4[]': activity_type,
-        'b_start:int': start_index,
+        "c4[]": activity_type,
+        "b_start:int": start_index,
     }
 
     # Keep '[]' and ':' literal so the URL matches the documented facet format
@@ -112,6 +114,8 @@ def fetch_search_results(start_index: int = 0, activity_type: str = 'Backcountry
     url = f"{FACETED_QUERY_URL}?{urlencode(params, safe='[]:')}"
 
     # Log the base URL without the cache-buster/header (added inside fetch_page).
-    logger.info(f"Fetching activity listing (start_index={start_index}, activity_type={activity_type})")
+    logger.info(
+        f"Fetching activity listing (start_index={start_index}, activity_type={activity_type})"
+    )
 
     return fetch_page(url)

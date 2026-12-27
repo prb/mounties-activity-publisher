@@ -1,37 +1,39 @@
 """Tests for activity detail parser."""
 
-import pytest
-from pathlib import Path
 from datetime import datetime
-import pytz
+from pathlib import Path
 
+import pytest
+import pytz
+from lxml import html
+from lxml.html import HtmlElement
+
+from src.models import Activity, Leader, Place
 from src.parsers.detail_parser import (
-    parse_activity_detail,
-    extract_title,
-    extract_description,
     extract_activity_date,
+    extract_description,
     extract_difficulty_rating,
     extract_leader,
     extract_place,
+    extract_title,
+    parse_activity_detail,
 )
-from src.models import Activity, Leader, Place
-from lxml import html
 
 
 @pytest.fixture
-def activity_detail_html():
+def activity_detail_html() -> str:
     """Load sample activity detail page."""
     fixture_path = Path(__file__).parent / "fixtures" / "sample_activity_detail.html"
     return fixture_path.read_text()
 
 
 @pytest.fixture
-def activity_detail_tree(activity_detail_html):
+def activity_detail_tree(activity_detail_html: str) -> HtmlElement:
     """Parse activity detail HTML into tree."""
     return html.fromstring(activity_detail_html)
 
 
-def test_extract_title(activity_detail_tree):
+def test_extract_title(activity_detail_tree: HtmlElement) -> None:
     """Test extracting activity title."""
     title = extract_title(activity_detail_tree)
 
@@ -39,7 +41,7 @@ def test_extract_title(activity_detail_tree):
     assert isinstance(title, str)
 
 
-def test_extract_description(activity_detail_tree):
+def test_extract_description(activity_detail_tree: HtmlElement) -> None:
     """Test extracting activity description."""
     description = extract_description(activity_detail_tree)
 
@@ -48,7 +50,7 @@ def test_extract_description(activity_detail_tree):
     assert isinstance(description, str)
 
 
-def test_extract_activity_date(activity_detail_tree):
+def test_extract_activity_date(activity_detail_tree: HtmlElement) -> None:
     """Test extracting and parsing activity date."""
     activity_date = extract_activity_date(activity_detail_tree)
 
@@ -60,16 +62,18 @@ def test_extract_activity_date(activity_detail_tree):
     assert activity_date.tzinfo == pytz.UTC
 
 
-def test_extract_difficulty_rating(activity_detail_tree):
+def test_extract_difficulty_rating(activity_detail_tree: HtmlElement) -> None:
     """Test extracting difficulty rating."""
     ratings = extract_difficulty_rating(activity_detail_tree)
 
     assert isinstance(ratings, list)
     assert len(ratings) > 0
-    assert "M1 Intermediate Ski" in ratings or any("M1" in r and "Intermediate" in r for r in ratings)
+    assert "M1 Intermediate Ski" in ratings or any(
+        "M1" in r and "Intermediate" in r for r in ratings
+    )
 
 
-def test_extract_leader(activity_detail_tree):
+def test_extract_leader(activity_detail_tree: HtmlElement) -> None:
     """Test extracting leader information."""
     leader = extract_leader(activity_detail_tree)
 
@@ -82,19 +86,22 @@ def test_extract_leader(activity_detail_tree):
     assert leader.document_id == "randolph-oakley"
 
 
-def test_extract_place(activity_detail_tree):
+def test_extract_place(activity_detail_tree: HtmlElement) -> None:
     """Test extracting place information."""
     place = extract_place(activity_detail_tree)
 
     assert isinstance(place, Place)
     assert place.name == "Snoqualmie Summit Ski Areas"
-    assert place.place_permalink == "https://www.mountaineers.org/activities/routes-places/ski-resorts-nordic-centers/snoqualmie-summit-ski-areas"
+    assert (
+        place.place_permalink
+        == "https://www.mountaineers.org/activities/routes-places/ski-resorts-nordic-centers/snoqualmie-summit-ski-areas"
+    )
 
     # Test document ID extraction
     assert place.document_id == "ski-resorts-nordic-centers_snoqualmie-summit-ski-areas"
 
 
-def test_parse_activity_detail(activity_detail_html):
+def test_parse_activity_detail(activity_detail_html: str) -> None:
     """Test full parse of activity detail page."""
     activity_url = "https://www.mountaineers.org/activities/activities/backcountry-ski-snowboard-snoqualmie-summit-west-2-2026-02-10"
     activity = parse_activity_detail(activity_detail_html, activity_url)
@@ -124,7 +131,7 @@ def test_parse_activity_detail(activity_detail_html):
     assert activity.discord_message_id is None
 
 
-def test_missing_title():
+def test_missing_title() -> None:
     """Test that missing title raises error."""
     empty_tree = html.fromstring("<html><body></body></html>")
 
@@ -132,7 +139,7 @@ def test_missing_title():
         extract_title(empty_tree)
 
 
-def test_missing_date():
+def test_missing_date() -> None:
     """Test that missing date raises error."""
     empty_tree = html.fromstring("<html><body></body></html>")
 
@@ -140,7 +147,7 @@ def test_missing_date():
         extract_activity_date(empty_tree)
 
 
-def test_missing_leader():
+def test_missing_leader() -> None:
     """Test that missing leader raises error."""
     empty_tree = html.fromstring("<html><body></body></html>")
 
@@ -148,7 +155,7 @@ def test_missing_leader():
         extract_leader(empty_tree)
 
 
-def test_missing_place():
+def test_missing_place() -> None:
     """Test that missing place raises error."""
     empty_tree = html.fromstring("<html><body></body></html>")
 
@@ -156,7 +163,7 @@ def test_missing_place():
         extract_place(empty_tree)
 
 
-def test_empty_description():
+def test_empty_description() -> None:
     """Test that missing description returns empty string."""
     empty_tree = html.fromstring("<html><body></body></html>")
 
@@ -164,7 +171,7 @@ def test_empty_description():
     assert description == ""
 
 
-def test_empty_difficulty():
+def test_empty_difficulty() -> None:
     """Test that missing difficulty returns empty list."""
     empty_tree = html.fromstring("<html><body></body></html>")
 

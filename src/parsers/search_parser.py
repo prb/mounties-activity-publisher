@@ -1,10 +1,9 @@
 """Parser for Mountaineers search results pages."""
 
-from lxml import html, etree
-from typing import Optional
+from lxml import html
 
 
-def parse_search_results(html_content: str) -> tuple[list[str], Optional[str]]:
+def parse_search_results(html_content: str) -> tuple[list[str], str | None]:
     """
     Parse search results HTML and extract activity URLs and next page URL.
 
@@ -65,7 +64,7 @@ def extract_activity_urls(html_content: str) -> list[str]:
     return activity_urls
 
 
-def extract_next_page_url(html_content: str) -> Optional[str]:
+def extract_next_page_url(html_content: str) -> str | None:
     """
     Extract the "next page" URL from pagination, if present.
 
@@ -78,7 +77,10 @@ def extract_next_page_url(html_content: str) -> Optional[str]:
         Next page URL if present, None otherwise
 
     Example:
-        >>> html = '<nav class="pagination"><ul><li class="next"><a href="/page2">Next</a></li></ul></nav>'
+        >>> html = (
+        ...     '<nav class="pagination"><ul><li class="next">'
+        ...     '<a href="/page2">Next</a></li></ul></nav>'
+        ... )
         >>> url = extract_next_page_url(html)
         >>> url is not None
         True

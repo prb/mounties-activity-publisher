@@ -1,18 +1,16 @@
 """Cloud Tasks client for enqueueing tasks."""
 
-import os
 import json
 import logging
-from typing import Optional
-from google.cloud import tasks_v2
-from google.protobuf import timestamp_pb2
+import os
 
+from google.cloud import tasks_v2
 
 logger = logging.getLogger(__name__)
 
 
 # Environment configuration
-LOCATION = os.environ.get('GCP_LOCATION', 'us-central1')
+LOCATION = os.environ.get("GCP_LOCATION", "us-central1")
 
 
 def get_project_id() -> str:
@@ -25,7 +23,7 @@ def get_project_id() -> str:
     Raises:
         RuntimeError: If GCP_PROJECT is unset or empty.
     """
-    project_id = os.environ.get('GCP_PROJECT', '').strip()
+    project_id = os.environ.get("GCP_PROJECT", "").strip()
     if not project_id:
         raise RuntimeError(
             "GCP_PROJECT environment variable is not set; "
@@ -41,15 +39,15 @@ def get_service_account() -> str:
     # Default App Engine service account format
     # For more control, could create a dedicated service account
     return os.environ.get(
-        'CLOUD_TASKS_SERVICE_ACCOUNT',
-        f'{get_project_id()}@appspot.gserviceaccount.com',
+        "CLOUD_TASKS_SERVICE_ACCOUNT",
+        f"{get_project_id()}@appspot.gserviceaccount.com",
     )
 
 
 # Queue names
-SEARCH_QUEUE = 'search-queue'
-SCRAPE_QUEUE = 'scrape-queue'
-PUBLISH_QUEUE = 'publish-queue'
+SEARCH_QUEUE = "search-queue"
+SCRAPE_QUEUE = "scrape-queue"
+PUBLISH_QUEUE = "publish-queue"
 
 
 # Cloud Function URLs - Gen2 functions have predictable URLs
@@ -63,7 +61,7 @@ def get_function_url(function_name: str, env_var: str) -> str:
     return f"https://{LOCATION}-{get_project_id()}.cloudfunctions.net/{function_name}"
 
 
-_tasks_client: Optional[tasks_v2.CloudTasksClient] = None
+_tasks_client: tasks_v2.CloudTasksClient | None = None
 
 
 def get_tasks_client() -> tasks_v2.CloudTasksClient:
@@ -74,7 +72,7 @@ def get_tasks_client() -> tasks_v2.CloudTasksClient:
     return _tasks_client
 
 
-def enqueue_search_task(start_index: int, activity_type: str = 'Backcountry Skiing') -> str:
+def enqueue_search_task(start_index: int, activity_type: str = "Backcountry Skiing") -> str:
     """
     Enqueue a search task to fetch and process search results.
 
@@ -96,33 +94,33 @@ def enqueue_search_task(start_index: int, activity_type: str = 'Backcountry Skii
 
     # Construct the queue path
     parent = client.queue_path(get_project_id(), LOCATION, SEARCH_QUEUE)
-    function_url = get_function_url('searcher', 'SEARCH_FUNCTION_URL')
+    function_url = get_function_url("searcher", "SEARCH_FUNCTION_URL")
 
     # Task payload
     payload = {
-        'start_index': start_index,
-        'activity_type': activity_type,
+        "start_index": start_index,
+        "activity_type": activity_type,
     }
 
     # Construct the task with OIDC authentication
     # Gen2 Cloud Functions require OIDC tokens for authentication
     task = {
-        'http_request': {
-            'http_method': tasks_v2.HttpMethod.POST,
-            'url': function_url,
-            'headers': {
-                'Content-Type': 'application/json',
+        "http_request": {
+            "http_method": tasks_v2.HttpMethod.POST,
+            "url": function_url,
+            "headers": {
+                "Content-Type": "application/json",
             },
-            'body': json.dumps(payload).encode(),
-            'oidc_token': {
-                'service_account_email': get_service_account(),
-                'audience': function_url,
+            "body": json.dumps(payload).encode(),
+            "oidc_token": {
+                "service_account_email": get_service_account(),
+                "audience": function_url,
             },
         }
     }
 
     # Create the task
-    response = client.create_task(request={'parent': parent, 'task': task})
+    response = client.create_task(request={"parent": parent, "task": task})
 
     logger.info(f"Search task enqueued: {response.name}")
 
@@ -150,32 +148,32 @@ def enqueue_scrape_task(activity_url: str) -> str:
 
     # Construct the queue path
     parent = client.queue_path(get_project_id(), LOCATION, SCRAPE_QUEUE)
-    function_url = get_function_url('scraper', 'SCRAPE_FUNCTION_URL')
+    function_url = get_function_url("scraper", "SCRAPE_FUNCTION_URL")
 
     # Task payload
     payload = {
-        'activity_url': activity_url,
+        "activity_url": activity_url,
     }
 
     # Construct the task with OIDC authentication
     # Gen2 Cloud Functions require OIDC tokens for authentication
     task = {
-        'http_request': {
-            'http_method': tasks_v2.HttpMethod.POST,
-            'url': function_url,
-            'headers': {
-                'Content-Type': 'application/json',
+        "http_request": {
+            "http_method": tasks_v2.HttpMethod.POST,
+            "url": function_url,
+            "headers": {
+                "Content-Type": "application/json",
             },
-            'body': json.dumps(payload).encode(),
-            'oidc_token': {
-                'service_account_email': get_service_account(),
-                'audience': function_url,
+            "body": json.dumps(payload).encode(),
+            "oidc_token": {
+                "service_account_email": get_service_account(),
+                "audience": function_url,
             },
         }
     }
 
     # Create the task
-    response = client.create_task(request={'parent': parent, 'task': task})
+    response = client.create_task(request={"parent": parent, "task": task})
 
     logger.debug(f"Scrape task enqueued: {response.name}")
 
@@ -203,32 +201,32 @@ def enqueue_publish_task(activity_id: str) -> str:
 
     # Construct the queue path
     parent = client.queue_path(get_project_id(), LOCATION, PUBLISH_QUEUE)
-    function_url = get_function_url('publisher', 'PUBLISH_FUNCTION_URL')
+    function_url = get_function_url("publisher", "PUBLISH_FUNCTION_URL")
 
     # Task payload
     payload = {
-        'activity_id': activity_id,
+        "activity_id": activity_id,
     }
 
     # Construct the task with OIDC authentication
     # Gen2 Cloud Functions require OIDC tokens for authentication
     task = {
-        'http_request': {
-            'http_method': tasks_v2.HttpMethod.POST,
-            'url': function_url,
-            'headers': {
-                'Content-Type': 'application/json',
+        "http_request": {
+            "http_method": tasks_v2.HttpMethod.POST,
+            "url": function_url,
+            "headers": {
+                "Content-Type": "application/json",
             },
-            'body': json.dumps(payload).encode(),
-            'oidc_token': {
-                'service_account_email': get_service_account(),
-                'audience': function_url,
+            "body": json.dumps(payload).encode(),
+            "oidc_token": {
+                "service_account_email": get_service_account(),
+                "audience": function_url,
             },
         }
     }
 
     # Create the task
-    response = client.create_task(request={'parent': parent, 'task': task})
+    response = client.create_task(request={"parent": parent, "task": task})
 
     logger.info(f"Publish task enqueued: {response.name}")
 

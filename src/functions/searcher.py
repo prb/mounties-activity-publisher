@@ -7,10 +7,11 @@ is kept dormant as a fallback / manual-reprocessing path. See issue #31.
 """
 
 import logging
-from typing import Dict, Any
+from typing import Any
 
 import requests
 
+from ..config import is_processing_enabled
 from ..db import (
     activity_exists,
     create_activity,
@@ -19,10 +20,9 @@ from ..db import (
     update_search_status,
 )
 from ..http_client import fetch_search_results
+from ..models import Activity
 from ..parsers import parse_activity_listing
 from ..tasks import enqueue_publish_task, enqueue_search_task
-from ..config import is_processing_enabled
-
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +30,9 @@ logger = logging.getLogger(__name__)
 PAGE_SIZE = 20
 
 
-def searcher_handler(start_index: int = 0, activity_type: str = 'Backcountry Skiing') -> Dict[str, Any]:
+def searcher_handler(
+    start_index: int = 0, activity_type: str = "Backcountry Skiing"
+) -> dict[str, Any]:
     """
     Handle a search task - fetch the listing, store new activities, and enqueue
     publish tasks.
@@ -60,8 +62,8 @@ def searcher_handler(start_index: int = 0, activity_type: str = 'Backcountry Ski
         if not is_processing_enabled():
             logger.info("Processing is disabled, skipping search task")
             return {
-                'status': 'skipped',
-                'reason': 'Processing is currently disabled',
+                "status": "skipped",
+                "reason": "Processing is currently disabled",
             }
 
         logger.info(f"Searching for {activity_type} activities starting at index {start_index}")
@@ -101,22 +103,26 @@ def searcher_handler(start_index: int = 0, activity_type: str = 'Backcountry Ski
         update_search_status("Green", success=True)
 
         return {
-            'status': 'success',
-            'activities_found': len(activities),
-            'new_activities': new_activities_count,
-            'has_next_page': next_page_url is not None,
+            "status": "success",
+            "activities_found": len(activities),
+            "new_activities": new_activities_count,
+            "has_next_page": next_page_url is not None,
         }
 
     except Exception as e:
-        response = getattr(e, 'response', None)
-        if isinstance(e, requests.exceptions.HTTPError) and response is not None and response.status_code == 429:
+        response = getattr(e, "response", None)
+        if (
+            isinstance(e, requests.exceptions.HTTPError)
+            and response is not None
+            and response.status_code == 429
+        ):
             # Rate limited by the Mountaineers site. No in-line retry: the next
             # scheduled search is the retry.
             logger.warning(f"Search rate limited (429); backing off until the next run: {e}")
             update_search_status("Yellow: Backing off.")
             return {
-                'status': 'error',
-                'error': str(e),
+                "status": "error",
+                "error": str(e),
             }
 
         logger.error(f"Error in searcher_handler: {e}", exc_info=True)
@@ -126,12 +132,12 @@ def searcher_handler(start_index: int = 0, activity_type: str = 'Backcountry Ski
         update_search_status(f"Red: {error_message}")
 
         return {
-            'status': 'error',
-            'error': error_message,
+            "status": "error",
+            "error": error_message,
         }
 
 
-def _store_and_enqueue(activity) -> None:
+def _store_and_enqueue(activity: Activity) -> None:
     """Store leader (+ place if present) and activity, then enqueue a publish
     task. create_activity is idempotent, so a retry is safe."""
     create_or_update_leader(activity.leader)

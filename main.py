@@ -5,31 +5,32 @@ Each function is triggered by Cloud Tasks or Cloud Scheduler.
 """
 
 import logging
+from typing import Any
+
 import functions_framework
+
+# Configure logging
+import google.cloud.logging
 from flask import Request
 
 from src.db import initialize_firebase
 from src.functions import (
-    searcher_handler,
-    scraper_handler,
+    drain_queues_handler,
+    pause_processing_handler,
     publisher_handler,
     publishing_catchup_handler,
-    pause_processing_handler,
     resume_processing_handler,
-    drain_queues_handler,
+    scraper_handler,
+    searcher_handler,
 )
 
-
-# Configure logging
-import google.cloud.logging
 try:
     client = google.cloud.logging.Client()
     client.setup_logging()
 except Exception:
     # Fallback for local development or if credentials missing
     logging.basicConfig(
-        level=logging.INFO,
-        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+        level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
     )
 
 logger = logging.getLogger(__name__)
@@ -42,7 +43,7 @@ logger.info("Firebase initialized")
 
 
 @functions_framework.http
-def searcher(request: Request):
+def searcher(request: Request) -> dict[str, Any]:
     """
     Searcher Cloud Function - processes search results and enqueues scraper tasks.
 
@@ -66,8 +67,8 @@ def searcher(request: Request):
     logger.info(f"Request payload: {request_json}")
 
     # Extract parameters and call handler
-    start_index = request_json.get('start_index', 0)
-    activity_type = request_json.get('activity_type', 'Backcountry Skiing')
+    start_index = request_json.get("start_index", 0)
+    activity_type = request_json.get("activity_type", "Backcountry Skiing")
     result = searcher_handler(start_index=start_index, activity_type=activity_type)
 
     logger.info(f"Searcher result: {result}")
@@ -76,7 +77,7 @@ def searcher(request: Request):
 
 
 @functions_framework.http
-def scraper(request: Request):
+def scraper(request: Request) -> dict[str, Any]:
     """
     Detail Scraper Cloud Function - fetches activity details and stores in Firestore.
 
@@ -98,7 +99,7 @@ def scraper(request: Request):
     logger.info(f"Request payload: {request_json}")
 
     # Extract parameter and call handler
-    activity_url = request_json.get('activity_url')
+    activity_url = request_json.get("activity_url")
     result = scraper_handler(activity_url=activity_url)
 
     logger.info(f"Scraper result: {result}")
@@ -107,7 +108,7 @@ def scraper(request: Request):
 
 
 @functions_framework.http
-def publisher(request: Request):
+def publisher(request: Request) -> dict[str, Any]:
     """
     Publisher Cloud Function - publishes activities to Discord.
 
@@ -129,7 +130,7 @@ def publisher(request: Request):
     logger.info(f"Request payload: {request_json}")
 
     # Extract parameter and call handler
-    activity_id = request_json.get('activity_id')
+    activity_id = request_json.get("activity_id")
     result = publisher_handler(activity_id=activity_id)
 
     logger.info(f"Publisher result: {result}")
@@ -138,7 +139,7 @@ def publisher(request: Request):
 
 
 @functions_framework.http
-def publishing_catchup(request: Request):
+def publishing_catchup(request: Request) -> dict[str, Any]:
     """
     Publishing Catchup Cloud Function - retries failed/missed publications.
 
@@ -163,7 +164,7 @@ def publishing_catchup(request: Request):
 
 
 @functions_framework.http
-def pause_processing(request: Request):
+def pause_processing(request: Request) -> dict[str, Any]:
     """
     Pause Processing Cloud Function - disables searcher and scraper.
 
@@ -186,7 +187,7 @@ def pause_processing(request: Request):
 
 
 @functions_framework.http
-def resume_processing(request: Request):
+def resume_processing(request: Request) -> dict[str, Any]:
     """
     Resume Processing Cloud Function - enables searcher and scraper.
 
@@ -209,7 +210,7 @@ def resume_processing(request: Request):
 
 
 @functions_framework.http
-def drain_queues(request: Request):
+def drain_queues(request: Request) -> dict[str, Any]:
     """
     Drain Queues Cloud Function - purges all tasks from search and scrape queues.
 

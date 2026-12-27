@@ -1,16 +1,15 @@
 """Publishing Catchup Cloud Function - retries failed/missed publications."""
 
 import logging
-from typing import Dict, Any
+from typing import Any
 
 from ..db import get_unpublished_activity_ids
 from ..tasks import enqueue_publish_task
 
-
 logger = logging.getLogger(__name__)
 
 
-def publishing_catchup_handler() -> Dict[str, Any]:
+def publishing_catchup_handler() -> dict[str, Any]:
     """
     Handle publishing catchup - find unpublished activities and enqueue publish tasks.
 
@@ -53,17 +52,19 @@ def publishing_catchup_handler() -> Dict[str, Any]:
                 logger.error(f"Failed to enqueue publish task for {activity_id}: {e}")
                 # Continue with other activities even if one fails
 
-        logger.info(f"Publishing catchup complete: enqueued {tasks_enqueued}/{len(activity_ids)} tasks")
+        logger.info(
+            f"Publishing catchup complete: enqueued {tasks_enqueued}/{len(activity_ids)} tasks"
+        )
 
         return {
-            'status': 'success',
-            'activities_found': len(activity_ids),
-            'tasks_enqueued': tasks_enqueued,
+            "status": "success",
+            "activities_found": len(activity_ids),
+            "tasks_enqueued": tasks_enqueued,
         }
 
     except Exception as e:
         logger.error(f"Error in publishing_catchup_handler: {e}", exc_info=True)
         return {
-            'status': 'error',
-            'error': str(e),
+            "status": "error",
+            "error": str(e),
         }

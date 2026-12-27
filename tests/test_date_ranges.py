@@ -1,12 +1,14 @@
 """Tests for parsing single-day and multi-day activity dates (issues #9, #20)."""
 
+from datetime import datetime
+
 import pytest
 from lxml import html
 
 from src.parsers.detail_parser import extract_activity_date
 
 
-def _extract(date_text: str):
+def _extract(date_text: str) -> datetime:
     """Run extract_activity_date against a minimal detail-page fragment."""
     tree = html.fromstring(
         "<html><body><div class='program-core'><ul class='details'>"

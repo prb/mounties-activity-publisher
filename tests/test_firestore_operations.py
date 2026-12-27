@@ -6,72 +6,74 @@ These tests require the Firestore emulator to be running:
 Or set FIRESTORE_EMULATOR_HOST=localhost:8080
 """
 
-import pytest
+from collections.abc import Iterator
 from datetime import datetime
-import pytz
 
-from src.models import Activity, Leader, Place
+import pytest
+import pytz
+from google.cloud.firestore_v1 import Client
+
 from src.db import (
-    initialize_firebase,
-    get_firestore_client,
-    # Leaders
-    create_or_update_leader,
-    get_leader,
-    leader_exists,
-    # Places
-    create_or_update_place,
-    get_place,
-    place_exists,
+    activity_exists,
     # Activities
     create_activity,
+    # Leaders
+    create_or_update_leader,
+    # Places
+    create_or_update_place,
     get_activity,
+    get_firestore_client,
+    get_leader,
+    get_place,
+    initialize_firebase,
+    leader_exists,
+    place_exists,
     update_activity,
-    activity_exists,
     update_discord_message_id,
 )
+from src.models import Activity, Leader, Place
 
 pytestmark = pytest.mark.emulator
 
 
 @pytest.fixture(scope="module")
-def firestore_client():
+def firestore_client() -> Client:
     """Initialize Firebase with emulator for testing."""
     initialize_firebase(use_emulator=True)
     return get_firestore_client()
 
 
 @pytest.fixture(autouse=True)
-def cleanup_collections(firestore_client):
+def cleanup_collections(firestore_client: Client) -> Iterator[None]:
     """Clean up test data after each test."""
     yield
 
     # Clean up collections
-    for collection_name in ['activities', 'leaders', 'places']:
+    for collection_name in ["activities", "leaders", "places"]:
         docs = firestore_client.collection(collection_name).list_documents()
         for doc in docs:
             doc.delete()
 
 
 @pytest.fixture
-def sample_leader():
+def sample_leader() -> Leader:
     """Create a sample leader."""
     return Leader(
-        leader_permalink="https://www.mountaineers.org/members/randy-oakley",
-        name="Randy Oakley"
+        leader_permalink="https://www.mountaineers.org/members/randy-oakley", name="Randy Oakley"
     )
 
 
 @pytest.fixture
-def sample_place():
+def sample_place() -> Place:
     """Create a sample place."""
     return Place(
         place_permalink="https://www.mountaineers.org/activities/routes-places/ski-resorts-nordic-centers/snoqualmie-summit-ski-areas",
-        name="Snoqualmie Summit Ski Areas"
+        name="Snoqualmie Summit Ski Areas",
     )
 
 
 @pytest.fixture
-def sample_activity(sample_leader, sample_place):
+def sample_activity(sample_leader: Leader, sample_place: Place) -> Activity:
     """Create a sample activity."""
     return Activity(
         activity_permalink="https://www.mountaineers.org/activities/activities/backcountry-ski-snowboard-snoqualmie-summit-west-2-2026-02-10",
@@ -86,7 +88,8 @@ def sample_activity(sample_leader, sample_place):
 
 # Leader Tests
 
-def test_create_leader(sample_leader):
+
+def test_create_leader(sample_leader: Leader) -> None:
     """Test creating a leader."""
     ref = create_or_update_leader(sample_leader)
 
@@ -94,7 +97,7 @@ def test_create_leader(sample_leader):
     assert leader_exists("randy-oakley")
 
 
-def test_get_leader(sample_leader):
+def test_get_leader(sample_leader: Leader) -> None:
     """Test retrieving a leader."""
     create_or_update_leader(sample_leader)
 
@@ -106,14 +109,14 @@ def test_get_leader(sample_leader):
     assert retrieved.document_id == "randy-oakley"
 
 
-def test_get_nonexistent_leader():
+def test_get_nonexistent_leader() -> None:
     """Test retrieving a nonexistent leader."""
     retrieved = get_leader("nonexistent")
 
     assert retrieved is None
 
 
-def test_update_leader(sample_leader):
+def test_update_leader(sample_leader: Leader) -> None:
     """Test updating a leader."""
     create_or_update_leader(sample_leader)
 
@@ -127,7 +130,7 @@ def test_update_leader(sample_leader):
     assert retrieved.name == "Randy J. Oakley"
 
 
-def test_leader_exists(sample_leader):
+def test_leader_exists(sample_leader: Leader) -> None:
     """Test checking leader existence."""
     assert not leader_exists("randy-oakley")
 
@@ -138,7 +141,8 @@ def test_leader_exists(sample_leader):
 
 # Place Tests
 
-def test_create_place(sample_place):
+
+def test_create_place(sample_place: Place) -> None:
     """Test creating a place."""
     ref = create_or_update_place(sample_place)
 
@@ -146,7 +150,7 @@ def test_create_place(sample_place):
     assert place_exists("ski-resorts-nordic-centers_snoqualmie-summit-ski-areas")
 
 
-def test_get_place(sample_place):
+def test_get_place(sample_place: Place) -> None:
     """Test retrieving a place."""
     create_or_update_place(sample_place)
 
@@ -158,14 +162,14 @@ def test_get_place(sample_place):
     assert retrieved.document_id == "ski-resorts-nordic-centers_snoqualmie-summit-ski-areas"
 
 
-def test_get_nonexistent_place():
+def test_get_nonexistent_place() -> None:
     """Test retrieving a nonexistent place."""
     retrieved = get_place("nonexistent")
 
     assert retrieved is None
 
 
-def test_update_place(sample_place):
+def test_update_place(sample_place: Place) -> None:
     """Test updating a place."""
     create_or_update_place(sample_place)
 
@@ -179,7 +183,7 @@ def test_update_place(sample_place):
     assert retrieved.name == "Snoqualmie Pass Ski Areas"
 
 
-def test_place_exists(sample_place):
+def test_place_exists(sample_place: Place) -> None:
     """Test checking place existence."""
     doc_id = "ski-resorts-nordic-centers_snoqualmie-summit-ski-areas"
 
@@ -192,10 +196,12 @@ def test_place_exists(sample_place):
 
 # Activity Tests
 
-def test_create_activity(sample_activity):
+
+def test_create_activity(sample_activity: Activity) -> None:
     """Test creating an activity."""
     # First create leader and place
     create_or_update_leader(sample_activity.leader)
+    assert sample_activity.place is not None
     create_or_update_place(sample_activity.place)
 
     ref = create_activity(sample_activity)
@@ -204,10 +210,11 @@ def test_create_activity(sample_activity):
     assert activity_exists("backcountry-ski-snowboard-snoqualmie-summit-west-2-2026-02-10")
 
 
-def test_create_activity_is_idempotent(sample_activity):
+def test_create_activity_is_idempotent(sample_activity: Activity) -> None:
     """Creating the same activity twice overwrites it instead of raising."""
     # First create leader and place
     create_or_update_leader(sample_activity.leader)
+    assert sample_activity.place is not None
     create_or_update_place(sample_activity.place)
 
     first = create_activity(sample_activity)
@@ -217,10 +224,11 @@ def test_create_activity_is_idempotent(sample_activity):
     assert activity_exists(first.id)
 
 
-def test_get_activity(sample_activity):
+def test_get_activity(sample_activity: Activity) -> None:
     """Test retrieving an activity with populated leader and place."""
     # First create leader and place
     create_or_update_leader(sample_activity.leader)
+    assert sample_activity.place is not None
     create_or_update_place(sample_activity.place)
 
     create_activity(sample_activity)
@@ -239,11 +247,12 @@ def test_get_activity(sample_activity):
     assert retrieved.leader.document_id == "randy-oakley"
 
     # Check place
+    assert retrieved.place is not None
     assert retrieved.place.name == "Snoqualmie Summit Ski Areas"
     assert retrieved.place.document_id == "ski-resorts-nordic-centers_snoqualmie-summit-ski-areas"
 
 
-def test_create_and_get_placeless_activity(sample_leader):
+def test_create_and_get_placeless_activity(sample_leader: Leader) -> None:
     """Single-pass activities have no place_ref, only a plain-text place_name.
 
     Exercises the create write path (place_ref omitted) and the get_activity
@@ -280,17 +289,18 @@ def test_create_and_get_placeless_activity(sample_leader):
     assert retrieved.leader.document_id == "randy-oakley"
 
 
-def test_get_nonexistent_activity():
+def test_get_nonexistent_activity() -> None:
     """Test retrieving a nonexistent activity."""
     retrieved = get_activity("nonexistent")
 
     assert retrieved is None
 
 
-def test_update_activity(sample_activity):
+def test_update_activity(sample_activity: Activity) -> None:
     """Test updating an activity."""
     # First create leader and place
     create_or_update_leader(sample_activity.leader)
+    assert sample_activity.place is not None
     create_or_update_place(sample_activity.place)
 
     create_activity(sample_activity)
@@ -305,22 +315,25 @@ def test_update_activity(sample_activity):
     assert retrieved.description == "Updated description"
 
 
-def test_update_nonexistent_activity_fails(sample_activity):
+def test_update_nonexistent_activity_fails(sample_activity: Activity) -> None:
     """Test that updating a nonexistent activity raises an error."""
     with pytest.raises(ValueError, match="does not exist"):
         update_activity(sample_activity)
 
 
-def test_update_discord_message_id(sample_activity):
+def test_update_discord_message_id(sample_activity: Activity) -> None:
     """Test updating the discord_message_id field."""
     # First create leader and place
     create_or_update_leader(sample_activity.leader)
+    assert sample_activity.place is not None
     create_or_update_place(sample_activity.place)
 
     create_activity(sample_activity)
 
     # Update discord_message_id
-    update_discord_message_id("backcountry-ski-snowboard-snoqualmie-summit-west-2-2026-02-10", "1234567890")
+    update_discord_message_id(
+        "backcountry-ski-snowboard-snoqualmie-summit-west-2-2026-02-10", "1234567890"
+    )
 
     retrieved = get_activity("backcountry-ski-snowboard-snoqualmie-summit-west-2-2026-02-10")
 
@@ -328,13 +341,13 @@ def test_update_discord_message_id(sample_activity):
     assert retrieved.discord_message_id == "1234567890"
 
 
-def test_update_discord_message_id_nonexistent_fails():
+def test_update_discord_message_id_nonexistent_fails() -> None:
     """Test that updating discord_message_id for nonexistent activity fails."""
     with pytest.raises(ValueError, match="does not exist"):
         update_discord_message_id("nonexistent", "1234567890")
 
 
-def test_activity_exists(sample_activity):
+def test_activity_exists(sample_activity: Activity) -> None:
     """Test checking activity existence."""
     doc_id = "backcountry-ski-snowboard-snoqualmie-summit-west-2-2026-02-10"
 
@@ -342,6 +355,7 @@ def test_activity_exists(sample_activity):
 
     # First create leader and place
     create_or_update_leader(sample_activity.leader)
+    assert sample_activity.place is not None
     create_or_update_place(sample_activity.place)
 
     create_activity(sample_activity)

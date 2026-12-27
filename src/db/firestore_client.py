@@ -1,13 +1,12 @@
 """Firestore client initialization and management."""
 
 import os
-from typing import Optional
+
 import firebase_admin
 from firebase_admin import credentials, firestore
-from google.cloud.firestore_v1 import Client
+from google.cloud.firestore_v1 import Client, Transaction
 
-
-_firestore_client: Optional[Client] = None
+_firestore_client: Client | None = None
 
 
 def initialize_firebase(use_emulator: bool = False) -> None:
@@ -29,7 +28,7 @@ def initialize_firebase(use_emulator: bool = False) -> None:
 
     if use_emulator:
         # Use emulator - no credentials needed
-        os.environ.setdefault('FIRESTORE_EMULATOR_HOST', 'localhost:8080')
+        os.environ.setdefault("FIRESTORE_EMULATOR_HOST", "localhost:8080")
         firebase_admin.initialize_app()
     else:
         # Production - use application default credentials or service account
@@ -52,14 +51,12 @@ def get_firestore_client() -> Client:
     global _firestore_client
 
     if _firestore_client is None:
-        raise RuntimeError(
-            "Firestore client not initialized. Call initialize_firebase() first."
-        )
+        raise RuntimeError("Firestore client not initialized. Call initialize_firebase() first.")
 
     return _firestore_client
 
 
-def get_transaction():
+def get_transaction() -> Transaction:
     """
     Get a Firestore transaction object.
 
