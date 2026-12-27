@@ -25,7 +25,7 @@ def _git_sha() -> str:
             ).stdout.strip()
             or "dev"
         )
-    except OSError, subprocess.CalledProcessError:
+    except (OSError, subprocess.CalledProcessError):
         return "dev"
 
 
