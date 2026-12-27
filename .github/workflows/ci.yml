@@ -47,6 +47,6 @@ jobs:
       # exported from uv.lock. Fail if they have drifted apart.
       - name: Check requirements.txt matches uv.lock
         run: |
-          diff \
+          diff -u \
             <(uv export --locked --no-dev --no-hashes --no-annotate --no-emit-project | grep -v '^#') \
             <(grep -v '^#' requirements.txt)
