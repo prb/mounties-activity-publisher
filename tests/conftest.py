@@ -10,11 +10,13 @@ DEFAULT_EMULATOR_HOST = "localhost:8080"
 
 def _emulator_reachable(timeout: float = 0.5) -> bool:
     """Return True if something is listening at the Firestore emulator address."""
-    host, _, port = os.environ.get("FIRESTORE_EMULATOR_HOST", DEFAULT_EMULATOR_HOST).partition(":")
+    address = os.environ.get("FIRESTORE_EMULATOR_HOST", DEFAULT_EMULATOR_HOST)
+    host, _, port = address.rpartition(":")
     try:
-        with socket.create_connection((host, int(port or 8080)), timeout=timeout):
+        with socket.create_connection((host.strip("[]"), int(port)), timeout=timeout):
             return True
-    except OSError:
+    except (OSError, ValueError):
+        # Unreachable, or a malformed host:port value: treat as not running.
         return False
 
 
