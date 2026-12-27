@@ -2,8 +2,8 @@
 
 Before making changes in this repository, read and follow the project steering files in `.kiro/steering/`:
 
-- [`.kiro/steering/git-workflow.md`](.kiro/steering/git-workflow.md) — branching, staging, commit, and pull request workflow.
-- [`.kiro/steering/python-code-conventions.md`](.kiro/steering/python-code-conventions.md) — Python style, typing, testing, `uv`, and dependency cooldown rules.
+- @[git-workflow](.kiro/steering/git-workflow.md) — branching, staging, commit, and pull request workflow.
+- @[python-code-conventions](.kiro/steering/python-code-conventions.md) — Python style, typing, formatting/linting (`ruff`), type checking (`mypy`), testing, `uv`, dependency cooldown, and no-new-ignores rules.
 
 These steering files are the source of truth for project conventions.
 
