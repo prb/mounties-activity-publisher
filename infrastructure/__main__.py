@@ -1,8 +1,11 @@
 import os
 import subprocess
+from pathlib import Path
 
 import pulumi
 import pulumi_gcp as gcp
+
+from source_archive import collect_source_files
 
 # Configuration
 config = pulumi.Config()
@@ -247,13 +250,15 @@ bot_token_secret_version = gcp.secretmanager.SecretVersion(
 
 # 6. Cloud Functions (Gen 2)
 
-# Archive the source code
-# We exclude infrastructure folder, .git, etc.
+# Archive only the explicit allowlist of runtime and buildpack files (main.py,
+# pyproject.toml, uv.lock, and src/**/*.py). FileArchive("..") would ignore
+# .gitignore/.gcloudignore and upload *.secret files, .venv, .git, and tests.
+repo_root = Path(__file__).resolve().parent.parent
 
 # The Python buildpack installs dependencies from pyproject.toml and uv.lock
-# with `uv sync`. A requirements.txt at the repo root would take precedence and
-# silently bypass the lock, and FileArchive uploads untracked files too.
-if os.path.exists(os.path.join("..", "requirements.txt")):
+# with `uv sync`. Even though the allowlist below excludes requirements.txt,
+# fail fast if one exists so deploy.sh and local tooling stay consistent.
+if (repo_root / "requirements.txt").exists():
     raise ValueError(
         "requirements.txt found in the project root. Dependencies come from uv.lock; "
         "delete the file before deploying."
@@ -265,7 +270,8 @@ uv_build_env = {"UV_NO_DEV": "1", "UV_LOCKED": "1"}
 
 code_archive = pulumi.AssetArchive(
     {
-        ".": pulumi.FileArchive("..")  # Archive the parent directory (root of repo)
+        rel_path: pulumi.FileAsset(str(abs_path))
+        for rel_path, abs_path in collect_source_files(repo_root).items()
     }
 )
 

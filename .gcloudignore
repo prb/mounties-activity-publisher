@@ -13,6 +13,10 @@
 .git
 .gitignore
 
+# Local secret files (read by Pulumi from the project root; the deployed
+# functions get secrets from Secret Manager and env vars, never from files).
+*.secret
+
 # Python pycache:
 __pycache__/
 *.py[cod]
