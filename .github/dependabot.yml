@@ -1,10 +1,12 @@
 version: 2
 updates:
-  # Direct dependencies only. For transitive packages Dependabot opens PRs that
-  # edit requirements.txt but not uv.lock, which can never pass CI's drift
-  # check. Refresh transitive packages with `uv lock --upgrade-package` or
-  # `uv lock --upgrade` instead (see OPERATIONS.md). Security updates are not
-  # restricted by `allow`.
+  # requirements.txt is generated from uv.lock (see OPERATIONS.md). Dependabot
+  # treats every pinned line in a requirements.txt as an explicitly defined
+  # dependency, so left alone it opens PRs for transitive packages that edit
+  # requirements.txt but not uv.lock. Those fail CI's drift check and conflict
+  # with each other. Exclude both requirements files from version updates;
+  # Dependabot then reads pyproject.toml and uv.lock only. (`exclude-paths`
+  # does not apply to security updates; see OPERATIONS.md.)
   #
   # For a direct dependency, CI on the Dependabot PR fails until
   # requirements.txt is regenerated and pushed to that PR's branch; do that
@@ -15,8 +17,9 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 3
-    allow:
-      - dependency-type: "direct"
+    exclude-paths:
+      - "requirements.txt"
+      - "infrastructure/requirements.txt"
     groups:
       minor-and-patch:
         patterns:
