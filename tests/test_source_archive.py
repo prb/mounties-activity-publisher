@@ -1,5 +1,7 @@
 """Tests for the Pulumi Cloud Functions source archive allowlist (issue #88)."""
 
+import ast
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -133,3 +135,72 @@ def test_allowlist_invariant(
         *expected_extra_py,
     }
     assert set(files.keys()) == expected
+
+
+# Drift guards (issue #92): the allowlist is hand-maintained, so fail CI when the
+# repository gains a runtime file it would silently leave out of the deployment.
+
+
+def _tracked_files(*paths: str) -> list[str]:
+    """Return git-tracked files under ``paths``, or skip outside a git checkout."""
+    try:
+        result = subprocess.run(
+            ["git", "ls-files", "--", *paths],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except OSError, subprocess.CalledProcessError:
+        pytest.skip("not running in a git checkout")
+    return result.stdout.split()
+
+
+def test_archive_includes_every_tracked_src_file() -> None:
+    """A tracked non-.py file under src/ (data, template, ...) must not be dropped."""
+    files = collect_source_files(REPO_ROOT)
+
+    missing = [
+        path
+        for path in _tracked_files("src")
+        if "__pycache__" not in Path(path).parts and path not in files
+    ]
+
+    assert not missing, (
+        f"Tracked files under src/ are not in the deployment archive: {missing}. "
+        "Extend infrastructure/source_archive.py to include them."
+    )
+
+
+def _local_top_level_imports(source: str) -> set[str]:
+    """Top-level names of absolute imports in ``source`` (relative imports skipped)."""
+    names: set[str] = set()
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            names.update(alias.name.split(".")[0] for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            names.add(node.module.split(".")[0])
+    return names
+
+
+def test_archive_includes_local_modules_imported_by_archived_code() -> None:
+    """A repository module imported by deployed code must be deployed too."""
+    files = collect_source_files(REPO_ROOT)
+    archived_roots = {path.split("/")[0].removesuffix(".py") for path in files}
+
+    imported: set[str] = set()
+    for rel_path, local_path in files.items():
+        if rel_path.endswith(".py"):
+            imported |= _local_top_level_imports(local_path.read_text())
+
+    local = {
+        name
+        for name in imported
+        if (REPO_ROOT / f"{name}.py").is_file() or (REPO_ROOT / name).is_dir()
+    }
+    missing = sorted(local - archived_roots)
+
+    assert not missing, (
+        f"Deployed code imports repository modules missing from the archive: {missing}. "
+        "Extend infrastructure/source_archive.py to include them."
+    )
