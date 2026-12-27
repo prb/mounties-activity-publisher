@@ -105,10 +105,12 @@ def searcher_handler(
                 logger.error(f"Failed to enqueue next search task: {e}")
 
         # Update bookkeeping status. Failures above are logged and retried by the
-        # next hourly search, but must not be reported as Green.
+        # next hourly search (or, for a stored activity whose publish task could
+        # not be enqueued, by the publishing catchup), but must not be Green.
         if failed_count:
             update_search_status(
-                f"Yellow: {failed_count} step(s) failed; will retry on the next search."
+                f"Yellow: {failed_count} step(s) failed; "
+                "the next search or publishing catchup will retry."
             )
         else:
             update_search_status("Green", success=True)

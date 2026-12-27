@@ -19,13 +19,18 @@ def _record_message_id(activity_id: str, message_id: str) -> None:
     """Store the Discord message ID, retrying transient Firestore failures.
 
     Raises the last error if every attempt fails. A missing activity
-    (ValueError) is not transient and is raised immediately.
+    (ValueError) is not transient and is raised immediately. Either way the
+    posted message ID is logged at error level, so the alert email carries it.
     """
     for attempt in range(1, RECORD_MESSAGE_ATTEMPTS + 1):
         try:
             update_discord_message_id(activity_id, message_id)
             return
         except ValueError:
+            logger.error(
+                f"Activity {activity_id} was posted to Discord (message ID: {message_id}) "
+                "but the activity document does not exist, so the ID was not recorded"
+            )
             raise
         except Exception as e:
             if attempt == RECORD_MESSAGE_ATTEMPTS:

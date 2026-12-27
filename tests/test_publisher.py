@@ -388,3 +388,16 @@ def test_publisher_handler_does_not_retry_missing_activity(
 
     assert result["status"] == "error"
     assert mock_update.call_count == 1
+
+
+def test_publisher_handler_logs_orphaned_message_when_activity_missing(
+    mocker: MockerFixture, sample_activity: Activity, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The error log (which triggers the alert email) carries the posted message ID."""
+    mock_update = _patch_publish_path(mocker, sample_activity)
+    mock_update.side_effect = ValueError("does not exist")
+
+    publisher_handler(activity_id=ACTIVITY_ID)
+
+    error_records = [r for r in caplog.records if r.levelname == "ERROR"]
+    assert any("message ID: 999" in r.getMessage() for r in error_records)
