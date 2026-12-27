@@ -17,13 +17,40 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "black>=25.1.0",
     "hypothesis>=6.140.0",
     "mypy>=1.18.0",
     "pytest>=8.4.2",
     "pytest-mock>=3.15.1",
+    "ruff>=0.12,<1",
+    "types-python-dateutil",
+    "types-pytz",
+    "types-requests",
 ]
 
 [tool.uv]
 # Dependency cooldown: ignore releases published in the last three days.
 exclude-newer = "P3D"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "emulator: needs the Firestore emulator (skipped when it is not reachable)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "RUF", "SIM", "UP"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+files = ["src", "tests", "main.py"]
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+module = ["firebase_admin.*", "functions_framework.*", "google.*", "lxml.*"]
+ignore_missing_imports = true
