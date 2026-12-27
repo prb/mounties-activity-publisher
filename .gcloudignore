@@ -42,9 +42,10 @@ htmlcov/
 !README.md
 
 # Development
-pyproject.toml
-uv.lock
+# pyproject.toml and uv.lock must be uploaded: the buildpack installs from them.
 .python-version
+# Dependencies come from uv.lock; a requirements.txt would override it.
+requirements.txt
 
 # Sample data (not needed in production)
 sample_*.html

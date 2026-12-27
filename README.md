@@ -188,8 +188,7 @@ mounties-activities-discord-publisher/
 │   └── discord_client.py      # Discord API client
 ├── tests/                     # pytest test suite
 ├── main.py                    # Cloud Functions entry points
-├── pyproject.toml             # Dependencies for development (managed with uv)
-├── requirements.txt           # Production dependencies for Cloud Functions deploys
+├── pyproject.toml             # Dependencies (managed with uv; uv.lock pins them)
 ├── deploy.sh                  # Automated deployment script
 └── queues.yaml                # Cloud Tasks configuration
 ```

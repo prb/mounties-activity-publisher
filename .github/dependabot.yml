@@ -1,14 +1,17 @@
 version: 2
 updates:
-  # Dependabot updates uv.lock only. For a runtime dependency, CI on the
-  # Dependabot PR fails until requirements.txt is regenerated and pushed to
-  # that PR's branch (see OPERATIONS.md); do that before merging.
+  # Function dependencies come from pyproject.toml and uv.lock; Dependabot
+  # updates both together. infrastructure/requirements.txt (the Pulumi
+  # program's pins) is excluded: it is bumped by hand after a `pulumi preview`
+  # (see its header). `exclude-paths` does not apply to security updates.
   - package-ecosystem: "uv"
     directory: "/"
     schedule:
       interval: "weekly"
     cooldown:
       default-days: 3
+    exclude-paths:
+      - "infrastructure/requirements.txt"
     groups:
       minor-and-patch:
         patterns:

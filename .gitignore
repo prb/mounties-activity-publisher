@@ -208,3 +208,6 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# Dependencies come from uv.lock; do not commit an exported requirements.txt.
+/requirements.txt
