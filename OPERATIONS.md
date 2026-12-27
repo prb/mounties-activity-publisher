@@ -35,6 +35,17 @@ The function dependencies in the root `requirements.txt` are generated from
 uv export --no-dev --no-hashes --no-annotate --no-emit-project -o requirements.txt
 ```
 
+Dependabot only proposes updates to **direct** dependencies (see
+`.github/dependabot.yml`; security updates are separate). Refresh transitive
+packages yourself, from time to time or when an advisory names one:
+```bash
+uv lock --upgrade-package <name>     # one package; or `uv lock --upgrade` for all
+uv export --no-dev --no-hashes --no-annotate --no-emit-project -o requirements.txt
+```
+Run the tests (with the Firestore emulator if you can) before merging, and
+review `uv lock --upgrade` diffs for major-version jumps. CI fails if
+`requirements.txt` and `uv.lock` disagree.
+
 ### Authentication and stack
 - **Backend:** Pulumi state lives in a GCS bucket and is read via **Application
   Default Credentials**. If a Pulumi command fails with
