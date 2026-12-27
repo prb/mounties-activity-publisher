@@ -249,6 +249,20 @@ bot_token_secret_version = gcp.secretmanager.SecretVersion(
 
 # Archive the source code
 # We exclude infrastructure folder, .git, etc.
+
+# The Python buildpack installs dependencies from pyproject.toml and uv.lock
+# with `uv sync`. A requirements.txt at the repo root would take precedence and
+# silently bypass the lock, and FileArchive uploads untracked files too.
+if os.path.exists(os.path.join("..", "requirements.txt")):
+    raise ValueError(
+        "requirements.txt found in the project root. Dependencies come from uv.lock; "
+        "delete the file before deploying."
+    )
+
+# Build-time settings for the buildpack's `uv sync`: leave out the dev group
+# (pytest, mypy, ...) and fail the build if uv.lock is out of date.
+uv_build_env = {"UV_NO_DEV": "1", "UV_LOCKED": "1"}
+
 code_archive = pulumi.AssetArchive(
     {
         ".": pulumi.FileArchive("..")  # Archive the parent directory (root of repo)
@@ -266,6 +280,7 @@ common_args = {
     "location": region,
     "build_config": gcp.cloudfunctionsv2.FunctionBuildConfigArgs(
         runtime="python314",
+        environment_variables=uv_build_env,
         entry_point="PLACEHOLDER",
         source=gcp.cloudfunctionsv2.FunctionBuildConfigSourceArgs(
             storage_source=gcp.cloudfunctionsv2.FunctionBuildConfigSourceStorageSourceArgs(
@@ -293,6 +308,7 @@ searcher = gcp.cloudfunctionsv2.Function(
     name="searcher",
     build_config=gcp.cloudfunctionsv2.FunctionBuildConfigArgs(
         runtime="python314",
+        environment_variables=uv_build_env,
         entry_point="searcher",
         source=gcp.cloudfunctionsv2.FunctionBuildConfigSourceArgs(
             storage_source=gcp.cloudfunctionsv2.FunctionBuildConfigSourceStorageSourceArgs(
@@ -323,6 +339,7 @@ scraper = gcp.cloudfunctionsv2.Function(
     name="scraper",
     build_config=gcp.cloudfunctionsv2.FunctionBuildConfigArgs(
         runtime="python314",
+        environment_variables=uv_build_env,
         entry_point="scraper",
         source=gcp.cloudfunctionsv2.FunctionBuildConfigSourceArgs(
             storage_source=gcp.cloudfunctionsv2.FunctionBuildConfigSourceStorageSourceArgs(
@@ -351,6 +368,7 @@ publisher = gcp.cloudfunctionsv2.Function(
     name="publisher",
     build_config=gcp.cloudfunctionsv2.FunctionBuildConfigArgs(
         runtime="python314",
+        environment_variables=uv_build_env,
         entry_point="publisher",
         source=gcp.cloudfunctionsv2.FunctionBuildConfigSourceArgs(
             storage_source=gcp.cloudfunctionsv2.FunctionBuildConfigSourceStorageSourceArgs(
@@ -387,6 +405,7 @@ publishing_catchup = gcp.cloudfunctionsv2.Function(
     name="publishing-catchup",
     build_config=gcp.cloudfunctionsv2.FunctionBuildConfigArgs(
         runtime="python314",
+        environment_variables=uv_build_env,
         entry_point="publishing_catchup",
         source=gcp.cloudfunctionsv2.FunctionBuildConfigSourceArgs(
             storage_source=gcp.cloudfunctionsv2.FunctionBuildConfigSourceStorageSourceArgs(
@@ -414,6 +433,7 @@ pause_processing = gcp.cloudfunctionsv2.Function(
     name="pause-processing",
     build_config=gcp.cloudfunctionsv2.FunctionBuildConfigArgs(
         runtime="python314",
+        environment_variables=uv_build_env,
         entry_point="pause_processing",
         source=gcp.cloudfunctionsv2.FunctionBuildConfigSourceArgs(
             storage_source=gcp.cloudfunctionsv2.FunctionBuildConfigSourceStorageSourceArgs(
@@ -441,6 +461,7 @@ resume_processing = gcp.cloudfunctionsv2.Function(
     name="resume-processing",
     build_config=gcp.cloudfunctionsv2.FunctionBuildConfigArgs(
         runtime="python314",
+        environment_variables=uv_build_env,
         entry_point="resume_processing",
         source=gcp.cloudfunctionsv2.FunctionBuildConfigSourceArgs(
             storage_source=gcp.cloudfunctionsv2.FunctionBuildConfigSourceStorageSourceArgs(
@@ -468,6 +489,7 @@ drain_queues = gcp.cloudfunctionsv2.Function(
     name="drain-queues",
     build_config=gcp.cloudfunctionsv2.FunctionBuildConfigArgs(
         runtime="python314",
+        environment_variables=uv_build_env,
         entry_point="drain_queues",
         source=gcp.cloudfunctionsv2.FunctionBuildConfigSourceArgs(
             storage_source=gcp.cloudfunctionsv2.FunctionBuildConfigSourceStorageSourceArgs(

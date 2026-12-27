@@ -21,6 +21,14 @@ DEPLOY_ENV="${DEPLOY_ENV:-prod}"
 MTN_SCRAPER_HEADER_VALUE="${MTN_SCRAPER_HEADER_VALUE:-MountaineersDevRequest}"
 SCHEDULER_SERVICE_ACCOUNT="scheduler-invoker@${PROJECT_ID}.iam.gserviceaccount.com"
 
+# Dependencies come from pyproject.toml and uv.lock (installed by the Python
+# buildpack with `uv sync`). A requirements.txt would take precedence and
+# bypass the lock.
+if [ -f requirements.txt ]; then
+    echo "requirements.txt found in the project root; delete it before deploying." >&2
+    exit 1
+fi
+
 # Colors for output
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -135,6 +143,7 @@ gcloud functions deploy searcher \
     --runtime=python314 \
     --region="$REGION" \
     --source=. \
+    --set-build-env-vars="UV_NO_DEV=1,UV_LOCKED=1" \
     --entry-point=searcher \
     --trigger-http \
     --no-allow-unauthenticated \
@@ -152,6 +161,7 @@ gcloud functions deploy scraper \
     --runtime=python314 \
     --region="$REGION" \
     --source=. \
+    --set-build-env-vars="UV_NO_DEV=1,UV_LOCKED=1" \
     --entry-point=scraper \
     --trigger-http \
     --no-allow-unauthenticated \
@@ -189,6 +199,7 @@ gcloud functions deploy publisher \
     --runtime=python314 \
     --region="$REGION" \
     --source=. \
+    --set-build-env-vars="UV_NO_DEV=1,UV_LOCKED=1" \
     --entry-point=publisher \
     --trigger-http \
     --no-allow-unauthenticated \
@@ -207,6 +218,7 @@ gcloud functions deploy publishing-catchup \
     --runtime=python314 \
     --region="$REGION" \
     --source=. \
+    --set-build-env-vars="UV_NO_DEV=1,UV_LOCKED=1" \
     --entry-point=publishing_catchup \
     --trigger-http \
     --no-allow-unauthenticated \

@@ -29,30 +29,24 @@ If Pulumi fails with `ModuleNotFoundError: No module named 'pulumi'`, the venv
 is missing or empty (for example after a Python version change). Re-run the
 command above.
 
-The function dependencies in the root `requirements.txt` are generated from
-`uv.lock`; regenerate them after changing dependencies:
-```bash
-uv export --no-dev --no-hashes --no-annotate --no-emit-project -o requirements.txt
-```
+The functions' dependencies come from `pyproject.toml` and `uv.lock`; there is
+no `requirements.txt`. At deploy time the Cloud Functions Python buildpack
+installs them with `uv sync`. Both deploy paths (Pulumi and `deploy.sh`) set
+the build environment variables `UV_NO_DEV=1` (leave out the dev group: pytest,
+mypy, ruff, hypothesis) and `UV_LOCKED=1` (fail the build if `uv.lock` is out
+of date with `pyproject.toml`). Both also refuse to deploy if a
+`requirements.txt` is present in the project root, because the buildpack would
+use it instead of the lock.
 
-Dependabot version updates read `pyproject.toml` and `uv.lock` only; both
-`requirements.txt` files are excluded in `.github/dependabot.yml` (the
-infrastructure one is pinned deliberately and bumped by hand after a
-`pulumi preview`). Refresh transitive packages yourself, from time to time or
+Dependabot proposes updates to `pyproject.toml` and `uv.lock` together.
+`infrastructure/requirements.txt` is excluded; bump it by hand after a
+`pulumi preview`. Refresh transitive packages yourself, from time to time or
 when an advisory names one:
 ```bash
 uv lock --upgrade-package <name>     # one package; or `uv lock --upgrade` for all
-uv export --no-dev --no-hashes --no-annotate --no-emit-project -o requirements.txt
 ```
-Dependabot *security* updates are a separate repository setting and ignore
-`exclude-paths`, so they can still open PRs that edit only `requirements.txt`.
-Such a PR fails CI's drift check by design. Apply the fix with the commands
-above instead and close the PR, or turn off Dependabot security updates in the
-repository settings (alerts can stay on).
-
 Run the tests (with the Firestore emulator if you can) before merging, and
-review `uv lock --upgrade` diffs for major-version jumps. CI fails if
-`requirements.txt` and `uv.lock` disagree.
+review `uv lock --upgrade` diffs for major-version jumps.
 
 ### Authentication and stack
 - **Backend:** Pulumi state lives in a GCS bucket and is read via **Application
