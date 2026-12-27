@@ -54,7 +54,9 @@ message = format_activity_message(activity)
 
 # Send a message to Discord
 message_id = send_discord_message(
-    content="Hello, Discord!", channel_id="123456789", bot_token="your_bot_token"
+    content="Hello, Discord!",
+    channel_id="123456789",
+    bot_token="your_bot_token"
 )
 
 # Publish an activity (combines formatting and sending)
@@ -217,13 +219,13 @@ from src.functions.publisher import publisher_handler
 initialize_firebase(use_emulator=True)
 
 # Publish an activity
-result = publisher_handler(
-    {"activity_id": "backcountry-ski-snowboard-snoqualmie-summit-west-2-2026-02-10"}
-)
+result = publisher_handler({
+    'activity_id': 'backcountry-ski-snowboard-snoqualmie-summit-west-2-2026-02-10'
+})
 
-if result["status"] == "success":
+if result['status'] == 'success':
     print(f"Published to Discord! Message ID: {result['message_id']}")
-elif result["status"] == "skipped":
+elif result['status'] == 'skipped':
     print(f"Already published: {result['reason']}")
 else:
     print(f"Error: {result['error']}")
@@ -238,8 +240,8 @@ import os
 from src.discord_client import send_discord_message
 
 # Set credentials
-os.environ["DISCORD_BOT_TOKEN"] = "your_bot_token_here"
-os.environ["DISCORD_CHANNEL_ID"] = "your_channel_id_here"
+os.environ['DISCORD_BOT_TOKEN'] = 'your_bot_token_here'
+os.environ['DISCORD_CHANNEL_ID'] = 'your_channel_id_here'
 
 # Send a test message
 message_id = send_discord_message("Test message from Python!")
@@ -258,7 +260,6 @@ from src.functions import publisher_handler
 
 # Initialize Firebase once at module load
 initialize_firebase()
-
 
 @functions_framework.http
 def publisher(request):

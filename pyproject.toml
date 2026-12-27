@@ -41,6 +41,8 @@ markers = [
 [tool.ruff]
 line-length = 100
 target-version = "py314"
+# Archived phase write-ups; leave their embedded code samples as written.
+extend-exclude = ["docs/historical"]
 
 [tool.ruff.lint]
 select = ["B", "E", "F", "I", "RUF", "SIM", "UP"]
