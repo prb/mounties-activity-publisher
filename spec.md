@@ -142,6 +142,7 @@ The default schedule for search execution should be every hour on the hour.  The
 Functions that call external services should respond gracefully to `429` response codes, log an informative message, and record `Yellow: Backing off.` in the bookkeeping status:
 
 - **Publisher (Discord):** Honor the `Retry-After` value that Discord returns and retry in-line, with at most three attempts and at most 30 seconds of total waiting. If the limit is still in effect after that, stop, record `Yellow: Backing off.`, and return an error result; the publishing catchup function retries later. (The function still returns a normal HTTP response, so Cloud Tasks does not retry it.)
+- **Publisher (Firestore):** After Discord accepts a message, record its ID with up to three attempts (1 second apart). If every attempt fails, log the message ID at error level and record `Red`; the next catchup will post the activity again, so the logged ID is what allows the duplicate to be found and removed.
 - **Searcher (Mountaineers):** No in-line retry. Record `Yellow: Backing off.` and return an error result; the next scheduled search is the retry.
 - The dormant scraper has no special `429` handling.
 
@@ -230,6 +231,7 @@ The status message should be one of:
 
 - `Green` if the function completed successfully.
 - `Yellow: Backing off.` if the function is in backoff due to a `429` (publisher and searcher only; see *Scheduling, Retries, Backoff, and Catchup*)
+- `Yellow: {n} step(s) failed; will retry on the next search.` if the searcher parsed the listing but failed to store or enqueue some activities (or the next page). `last_search_success` is not advanced; the next hourly search retries them.
 - `Red: {message}` if the function failed, and `{message}` is a descriptive message.
 
 ### System Configuration Collection

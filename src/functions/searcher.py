@@ -54,6 +54,8 @@ def searcher_handler(
             - status: str - "success", "skipped", or "error"
             - activities_found: int - Number of activities parsed from the page
             - new_activities: int - Number of new activities stored/enqueued
+            - failed_steps: int - Activities that failed to store/enqueue, plus a failed
+              next-page enqueue; any failure reports Yellow instead of Green
             - has_next_page: bool - Whether there's a next page
             - error: str (optional) - Error message if status is "error"
     """
@@ -75,6 +77,7 @@ def searcher_handler(
         logger.info(f"Found {len(activities)} activities")
 
         new_activities_count = 0
+        failed_count = 0
         for activity in activities:
             activity_id = activity.document_id
 
@@ -87,6 +90,7 @@ def searcher_handler(
                 _store_and_enqueue(activity)
                 new_activities_count += 1
             except Exception as e:
+                failed_count += 1
                 logger.error(f"Failed to store/enqueue activity {activity_id}: {e}", exc_info=True)
 
         logger.info(f"Stored {new_activities_count} new activities")
@@ -97,15 +101,23 @@ def searcher_handler(
             try:
                 enqueue_search_task(start_index + PAGE_SIZE, activity_type)
             except Exception as e:
+                failed_count += 1
                 logger.error(f"Failed to enqueue next search task: {e}")
 
-        # Update bookkeeping status
-        update_search_status("Green", success=True)
+        # Update bookkeeping status. Failures above are logged and retried by the
+        # next hourly search, but must not be reported as Green.
+        if failed_count:
+            update_search_status(
+                f"Yellow: {failed_count} step(s) failed; will retry on the next search."
+            )
+        else:
+            update_search_status("Green", success=True)
 
         return {
             "status": "success",
             "activities_found": len(activities),
             "new_activities": new_activities_count,
+            "failed_steps": failed_count,
             "has_next_page": next_page_url is not None,
         }
 

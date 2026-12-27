@@ -331,3 +331,60 @@ def test_publisher_handler_discord_error(mocker: MockerFixture, sample_activity:
     # Verify error response
     assert result["status"] == "error"
     assert "Discord API error" in result["error"]
+
+
+# Recording the Discord message ID
+
+
+ACTIVITY_ID = "backcountry-ski-snowboard-snoqualmie-summit-west-2-2026-02-10"
+
+
+def _patch_publish_path(mocker: MockerFixture, sample_activity: Activity) -> MagicMock:
+    mocker.patch("src.functions.publisher.get_activity", return_value=sample_activity)
+    mocker.patch("src.functions.publisher.publish_activity_to_discord", return_value="999")
+    mocker.patch("src.functions.publisher.update_publish_status")
+    mocker.patch("src.functions.publisher.time.sleep")
+    return mocker.patch("src.functions.publisher.update_discord_message_id")
+
+
+def test_publisher_handler_retries_recording_message_id(
+    mocker: MockerFixture, sample_activity: Activity
+) -> None:
+    """A transient Firestore failure after posting is retried, not left to the catchup."""
+    mock_update = _patch_publish_path(mocker, sample_activity)
+    mock_update.side_effect = [Exception("unavailable"), Exception("unavailable"), None]
+
+    result = publisher_handler(activity_id=ACTIVITY_ID)
+
+    assert result == {"status": "success", "message_id": "999"}
+    assert mock_update.call_count == 3
+
+
+def test_publisher_handler_logs_orphaned_message_when_recording_fails(
+    mocker: MockerFixture, sample_activity: Activity, caplog: pytest.LogCaptureFixture
+) -> None:
+    """If the ID cannot be recorded, report an error and log the posted message ID."""
+    mock_update = _patch_publish_path(mocker, sample_activity)
+    mock_update.side_effect = Exception("unavailable")
+    mock_status = mocker.patch("src.functions.publisher.update_publish_status")
+
+    result = publisher_handler(activity_id=ACTIVITY_ID)
+
+    assert result["status"] == "error"
+    assert mock_update.call_count == 3
+    assert "message ID: 999" in caplog.text
+    mock_status.assert_called_once()
+    assert mock_status.call_args.args[0].startswith("Red")
+
+
+def test_publisher_handler_does_not_retry_missing_activity(
+    mocker: MockerFixture, sample_activity: Activity
+) -> None:
+    """A missing activity document is not transient, so it is not retried."""
+    mock_update = _patch_publish_path(mocker, sample_activity)
+    mock_update.side_effect = ValueError("does not exist")
+
+    result = publisher_handler(activity_id=ACTIVITY_ID)
+
+    assert result["status"] == "error"
+    assert mock_update.call_count == 1
