@@ -53,10 +53,10 @@ Provides HTTP fetching with proper User-Agent header:
 from src.http_client import fetch_page, fetch_search_results
 
 # Fetch any page
-html = fetch_page("https://www.mountaineers.org/activities/activities/some-activity")
+html = fetch_page('https://www.mountaineers.org/activities/activities/some-activity')
 
 # Fetch search results with pagination
-html = fetch_search_results(start_index=0, activity_type="Backcountry Skiing")
+html = fetch_search_results(start_index=0, activity_type='Backcountry Skiing')
 ```
 
 **Features:**
@@ -73,13 +73,13 @@ Enqueues tasks to three queues:
 from src.tasks import enqueue_search_task, enqueue_scrape_task, enqueue_publish_task
 
 # Enqueue a search task
-task_name = enqueue_search_task(start_index=0, activity_type="Backcountry Skiing")
+task_name = enqueue_search_task(start_index=0, activity_type='Backcountry Skiing')
 
 # Enqueue a scrape task
-task_name = enqueue_scrape_task(activity_url="https://...")
+task_name = enqueue_scrape_task(activity_url='https://...')
 
 # Enqueue a publish task
-task_name = enqueue_publish_task(activity_id="backcountry-ski-2026-02-10")
+task_name = enqueue_publish_task(activity_id='backcountry-ski-2026-02-10')
 ```
 
 **Configuration (via environment variables):**
@@ -186,7 +186,10 @@ uv run pytest tests/test_search_parser.py tests/test_detail_parser.py tests/test
 from src.functions import searcher_handler
 
 # Process first page of search results
-result = searcher_handler({"start_index": 0, "activity_type": "Backcountry Skiing"})
+result = searcher_handler({
+    'start_index': 0,
+    'activity_type': 'Backcountry Skiing'
+})
 
 print(f"Status: {result['status']}")
 print(f"Found {result['activities_found']} activities")
@@ -203,16 +206,14 @@ from src.db import initialize_firebase
 initialize_firebase(use_emulator=True)
 
 # Scrape an activity
-result = scraper_handler(
-    {
-        "activity_url": "https://www.mountaineers.org/activities/activities/backcountry-ski-snowboard-snoqualmie-summit-west-2-2026-02-10"
-    }
-)
+result = scraper_handler({
+    'activity_url': 'https://www.mountaineers.org/activities/activities/backcountry-ski-snowboard-snoqualmie-summit-west-2-2026-02-10'
+})
 
 print(f"Status: {result['status']}")
-if result["status"] == "success":
+if result['status'] == 'success':
     print(f"Created activity: {result['activity_id']}")
-elif result["status"] == "skipped":
+elif result['status'] == 'skipped':
     print(f"Skipped: {result['reason']}")
 ```
 
@@ -229,14 +230,12 @@ from src.functions import searcher_handler, scraper_handler
 # Initialize Firebase once at module load
 initialize_firebase()
 
-
 @functions_framework.http
 def searcher(request):
     """Searcher Cloud Function entry point."""
     request_json = request.get_json(silent=True)
     result = searcher_handler(request_json or {})
     return result
-
 
 @functions_framework.http
 def scraper(request):
