@@ -105,10 +105,14 @@ error_log_policy = gcp.monitoring.AlertPolicy(
 # searcher every hour (even when processing is disabled, the call is still a
 # request), so no searcher requests for three hours means the scheduler is
 # paused or broken. This also fires during an intentional seasonal pause; see
-# OPERATIONS.md.
+# OPERATIONS.md. To silence it for the off-season, set the Pulumi config
+# `searcherStalledAlertEnabled` to false (a change made only in the console is
+# reverted by the next `pulumi up`).
+searcher_stalled_alert_enabled = config.get_bool("searcherStalledAlertEnabled") is not False
 searcher_stalled_policy = gcp.monitoring.AlertPolicy(
     "searcher-stalled-policy",
     display_name="Searcher not invoked",
+    enabled=searcher_stalled_alert_enabled,
     combiner="OR",
     conditions=[
         gcp.monitoring.AlertPolicyConditionArgs(
@@ -136,9 +140,9 @@ searcher_stalled_policy = gcp.monitoring.AlertPolicy(
         mime_type="text/markdown",
         content=(
             "The searcher has not been invoked for 3 hours. Check "
-            "`gcloud scheduler jobs list --location=us-central1` for a PAUSED "
-            "`search-scheduler`. If the pause is intentional (off-season), this "
-            "alert is expected."
+            f"`gcloud scheduler jobs list --location={region} --project={project}` "
+            "for a PAUSED `search-scheduler`. If the pause is intentional "
+            "(off-season), this alert is expected."
         ),
     ),
     project=project,

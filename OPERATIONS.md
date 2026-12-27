@@ -99,9 +99,16 @@ failed run should produce an email as well as a log line.
 A second policy, `Searcher not invoked`, emails when the `searcher` service
 receives no requests for three hours. The hourly `search-scheduler` calls it
 even while processing is disabled, so this catches a paused or broken
-scheduler, which produces no errors. It also fires during an intentional
-seasonal pause (see *Seasonal Pause*); the incident auto-closes after 24 hours
-and can be ignored, or the policy disabled in the console until ski season.
+scheduler, which produces no errors. Notes:
+
+- It also fires during an intentional seasonal pause (see *Seasonal Pause*).
+  The incident auto-closes after 24 hours. To silence the policy for the
+  season, run `pulumi config set searcherStalledAlertEnabled false` and
+  `pulumi up`; set it back to `true` (or unset it) for ski season. Disabling
+  the policy only in the Cloud Console is reverted by the next `pulumi up`.
+- Cloud Monitoring arms an absence condition only after the metric has
+  reported at least once. If the policy is created while the scheduler is
+  already paused, it stays quiet until the scheduler first runs again.
 
 ### Prerequisites
 
