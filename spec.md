@@ -145,6 +145,8 @@ Functions that call external services should respond gracefully to `429` respons
 - **Searcher (Mountaineers):** No in-line retry. Record `Yellow: Backing off.` and return an error result; the next scheduled search is the retry.
 - The dormant scraper has no special `429` handling.
 
+When the publisher has posted to Discord but cannot record the message ID in Firestore, it retries the write up to three times (1 second apart). If every attempt fails, it logs the message ID at error level and records `Red`. The next catchup will then post the activity again, so the logged ID is what allows the duplicate to be found and removed.
+
 The next successful execution of a function records `Green` again.
 
 Rate limits, concurrency, and backoff should be as follows:
@@ -230,6 +232,7 @@ The status message should be one of:
 
 - `Green` if the function completed successfully.
 - `Yellow: Backing off.` if the function is in backoff due to a `429` (publisher and searcher only; see *Scheduling, Retries, Backoff, and Catchup*)
+- `Yellow: {n} step(s) failed; the next search or publishing catchup will retry.` if the searcher parsed the listing but failed to store or enqueue some activities, or failed to enqueue the next page. `last_search_success` is not advanced. An activity that failed to store is not in Firestore, so the next hourly search retries it. An activity that was stored but whose publish task could not be enqueued is retried by the publishing catchup (it is already in Firestore, so the search skips it). A missed next page is picked up by the next search.
 - `Red: {message}` if the function failed, and `{message}` is a descriptive message.
 
 ### System Configuration Collection

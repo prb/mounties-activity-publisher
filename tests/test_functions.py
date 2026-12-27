@@ -144,6 +144,48 @@ def test_searcher_handler_continues_on_store_failure(mocker: MockerFixture) -> N
     assert result["new_activities"] == 2
 
 
+def test_searcher_handler_reports_green_when_clean(mocker: MockerFixture) -> None:
+    mocks = _mock_searcher_deps(mocker, [_make_activity("a")], next_page_url=None)
+    mocker.patch("src.functions.searcher.activity_exists", return_value=False)
+    mock_status = mocker.patch("src.functions.searcher.update_search_status")
+
+    result = searcher_handler(start_index=0)
+
+    assert result["failed_steps"] == 0
+    mock_status.assert_called_once_with("Green", success=True)
+    assert mocks["enqueue_publish"].call_count == 1
+
+
+def test_searcher_handler_reports_yellow_when_a_store_fails(mocker: MockerFixture) -> None:
+    """A swallowed per-activity failure must not be reported as Green."""
+    activities = [_make_activity(f"activity-{i}") for i in range(3)]
+    mocks = _mock_searcher_deps(mocker, activities, next_page_url=None)
+    mocker.patch("src.functions.searcher.activity_exists", return_value=False)
+    mocks["enqueue_publish"].side_effect = [None, Exception("enqueue failed"), None]
+    mock_status = mocker.patch("src.functions.searcher.update_search_status")
+
+    result = searcher_handler(start_index=0)
+
+    assert result["failed_steps"] == 1
+    mock_status.assert_called_once()
+    assert mock_status.call_args.args[0].startswith("Yellow")
+    assert mock_status.call_args.kwargs.get("success", False) is False
+
+
+def test_searcher_handler_reports_yellow_when_next_page_enqueue_fails(
+    mocker: MockerFixture,
+) -> None:
+    mocks = _mock_searcher_deps(mocker, [_make_activity("a")], next_page_url="/next")
+    mocker.patch("src.functions.searcher.activity_exists", return_value=False)
+    mocks["enqueue_search"].side_effect = Exception("queue down")
+    mock_status = mocker.patch("src.functions.searcher.update_search_status")
+
+    result = searcher_handler(start_index=0)
+
+    assert result["failed_steps"] == 1
+    assert mock_status.call_args.args[0].startswith("Yellow")
+
+
 def test_searcher_handler_skips_existing_activities(mocker: MockerFixture) -> None:
     """Activities already in Firestore are skipped (dedup)."""
     activities = [_make_activity(f"activity-{i}") for i in range(5)]
