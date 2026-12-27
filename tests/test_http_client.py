@@ -2,7 +2,6 @@
 
 import re
 from typing import Any
-from unittest.mock import MagicMock
 
 import pytest
 from pytest_mock import MockerFixture
@@ -41,7 +40,7 @@ def captured_get(mocker: MockerFixture) -> list[dict[str, Any]]:
     return calls
 
 
-def test_approved_url_gets_bypass_header_and_cache_bust(captured_get: MagicMock) -> None:
+def test_approved_url_gets_bypass_header_and_cache_bust(captured_get: list[dict[str, Any]]) -> None:
     fetch_page(FACETED_QUERY_URL + "?c4[]=Backcountry Skiing&b_start:int=0")
 
     call = captured_get[0]
@@ -52,18 +51,18 @@ def test_approved_url_gets_bypass_header_and_cache_bust(captured_get: MagicMock)
     assert re.search(r"&_cb=[0-9a-f]+$", call["url"])
 
 
-def test_paginated_approved_url_also_gets_header(captured_get: MagicMock) -> None:
+def test_paginated_approved_url_also_gets_header(captured_get: list[dict[str, Any]]) -> None:
     """A next-page @@faceted_query URL is still under the approved path."""
     fetch_page(FACETED_QUERY_URL + "?c4[]=Backcountry Skiing&b_start:int=20")
     assert SCRAPER_HEADER_NAME in captured_get[0]["headers"]
 
 
-def test_cache_buster_uses_question_mark_when_no_query(captured_get: MagicMock) -> None:
+def test_cache_buster_uses_question_mark_when_no_query(captured_get: list[dict[str, Any]]) -> None:
     fetch_page(APPROVED_URL)
     assert re.search(r"\?_cb=[0-9a-f]+$", captured_get[0]["url"])
 
 
-def test_other_urls_do_not_get_bypass_header(captured_get: MagicMock) -> None:
+def test_other_urls_do_not_get_bypass_header(captured_get: list[dict[str, Any]]) -> None:
     fetch_page("https://www.mountaineers.org/activities/activities/some-activity")
 
     call = captured_get[0]
@@ -74,13 +73,13 @@ def test_other_urls_do_not_get_bypass_header(captured_get: MagicMock) -> None:
     assert "_cb=" not in call["url"]
 
 
-def test_cache_buster_is_unique_per_request(captured_get: MagicMock) -> None:
+def test_cache_buster_is_unique_per_request(captured_get: list[dict[str, Any]]) -> None:
     fetch_page(APPROVED_URL)
     fetch_page(APPROVED_URL)
     assert captured_get[0]["url"] != captured_get[1]["url"]
 
 
-def test_fetch_search_results_builds_c4_faceted_query(captured_get: MagicMock) -> None:
+def test_fetch_search_results_builds_c4_faceted_query(captured_get: list[dict[str, Any]]) -> None:
     fetch_search_results(start_index=40, activity_type="Backcountry Skiing")
 
     url = captured_get[0]["url"]

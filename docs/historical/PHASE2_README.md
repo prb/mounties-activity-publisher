@@ -71,7 +71,10 @@ initialize_firebase(use_emulator=False)
 from src.models import Leader
 from src.db import create_or_update_leader
 
-leader = Leader(leader_permalink="https://www.mountaineers.org/members/john-doe", name="John Doe")
+leader = Leader(
+    leader_permalink="https://www.mountaineers.org/members/john-doe",
+    name="John Doe"
+)
 ref = create_or_update_leader(leader)
 print(f"Created leader with ID: {ref.id}")
 ```
@@ -84,7 +87,7 @@ from src.db import create_or_update_place
 
 place = Place(
     place_permalink="https://www.mountaineers.org/activities/routes-places/cascades/mount-rainier",
-    name="Mount Rainier",
+    name="Mount Rainier"
 )
 ref = create_or_update_place(place)
 print(f"Created place with ID: {ref.id}")

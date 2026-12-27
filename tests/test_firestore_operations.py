@@ -93,20 +93,20 @@ def test_create_leader(sample_leader: Leader) -> None:
     """Test creating a leader."""
     ref = create_or_update_leader(sample_leader)
 
-    assert ref.id == "randolph-oakley"
-    assert leader_exists("randolph-oakley")
+    assert ref.id == "randy-oakley"
+    assert leader_exists("randy-oakley")
 
 
 def test_get_leader(sample_leader: Leader) -> None:
     """Test retrieving a leader."""
     create_or_update_leader(sample_leader)
 
-    retrieved = get_leader("randolph-oakley")
+    retrieved = get_leader("randy-oakley")
 
     assert retrieved is not None
     assert retrieved.name == "Randy Oakley"
     assert retrieved.leader_permalink == sample_leader.leader_permalink
-    assert retrieved.document_id == "randolph-oakley"
+    assert retrieved.document_id == "randy-oakley"
 
 
 def test_get_nonexistent_leader() -> None:
@@ -124,7 +124,7 @@ def test_update_leader(sample_leader: Leader) -> None:
     sample_leader.name = "Randy J. Oakley"
     create_or_update_leader(sample_leader)
 
-    retrieved = get_leader("randolph-oakley")
+    retrieved = get_leader("randy-oakley")
 
     assert retrieved is not None
     assert retrieved.name == "Randy J. Oakley"
@@ -132,11 +132,11 @@ def test_update_leader(sample_leader: Leader) -> None:
 
 def test_leader_exists(sample_leader: Leader) -> None:
     """Test checking leader existence."""
-    assert not leader_exists("randolph-oakley")
+    assert not leader_exists("randy-oakley")
 
     create_or_update_leader(sample_leader)
 
-    assert leader_exists("randolph-oakley")
+    assert leader_exists("randy-oakley")
 
 
 # Place Tests
@@ -210,17 +210,18 @@ def test_create_activity(sample_activity: Activity) -> None:
     assert activity_exists("backcountry-ski-snowboard-snoqualmie-summit-west-2-2026-02-10")
 
 
-def test_create_duplicate_activity_fails(sample_activity: Activity) -> None:
-    """Test that creating a duplicate activity raises an error."""
+def test_create_activity_is_idempotent(sample_activity: Activity) -> None:
+    """Creating the same activity twice overwrites it instead of raising."""
     # First create leader and place
     create_or_update_leader(sample_activity.leader)
     assert sample_activity.place is not None
     create_or_update_place(sample_activity.place)
 
-    create_activity(sample_activity)
+    first = create_activity(sample_activity)
+    second = create_activity(sample_activity)
 
-    with pytest.raises(ValueError, match="already exists"):
-        create_activity(sample_activity)
+    assert first.id == second.id
+    assert activity_exists(first.id)
 
 
 def test_get_activity(sample_activity: Activity) -> None:
@@ -243,7 +244,7 @@ def test_get_activity(sample_activity: Activity) -> None:
 
     # Check leader
     assert retrieved.leader.name == "Randy Oakley"
-    assert retrieved.leader.document_id == "randolph-oakley"
+    assert retrieved.leader.document_id == "randy-oakley"
 
     # Check place
     assert retrieved.place is not None
@@ -285,7 +286,7 @@ def test_create_and_get_placeless_activity(sample_leader: Leader) -> None:
     assert retrieved.branch == "Foothills Branch"
     # Leader still populated.
     assert retrieved.leader.name == "Randy Oakley"
-    assert retrieved.leader.document_id == "randolph-oakley"
+    assert retrieved.leader.document_id == "randy-oakley"
 
 
 def test_get_nonexistent_activity() -> None:

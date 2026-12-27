@@ -19,14 +19,10 @@ from .places import create_or_update_place, get_place, place_exists
 
 __all__ = [
     "activity_exists",
-    # Activities
     "create_activity",
-    # Leaders
     "create_or_update_leader",
-    # Places
     "create_or_update_place",
     "get_activity",
-    # Client
     "get_firestore_client",
     "get_leader",
     "get_place",
@@ -39,6 +35,5 @@ __all__ = [
     "update_discord_message_id",
     "update_publish_status",
     "update_scrape_status",
-    # Bookkeeping
     "update_search_status",
 ]
