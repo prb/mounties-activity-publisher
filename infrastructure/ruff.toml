@@ -1,0 +1,6 @@
+# The Pulumi program runs in infrastructure/venv, which is built from whatever
+# `python3` is on PATH (often older than the 3.14 the functions require).
+# Format and lint it for an older target so ruff does not introduce newer syntax,
+# e.g. `except A, B:` (PEP 758, 3.14+).
+extend = "../pyproject.toml"
+target-version = "py39"
