@@ -20,6 +20,7 @@ from ..db import (
     update_search_status,
 )
 from ..http_client import fetch_search_results
+from ..models import Activity
 from ..parsers import parse_activity_listing
 from ..tasks import enqueue_publish_task, enqueue_search_task
 
@@ -136,7 +137,7 @@ def searcher_handler(
         }
 
 
-def _store_and_enqueue(activity) -> None:
+def _store_and_enqueue(activity: Activity) -> None:
     """Store leader (+ place if present) and activity, then enqueue a publish
     task. create_activity is idempotent, so a retry is safe."""
     create_or_update_leader(activity.leader)

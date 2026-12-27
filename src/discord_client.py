@@ -180,7 +180,7 @@ def format_activity_message(activity: Activity) -> str:
     Format an activity as a Discord message.
 
     Format:
-    📆 {{activity.activity_date in YYYY-MM-DD format in Pacific timezone}} {{emoji for activity.activity_type}} [{{activity.title}}]({{activity.activity_permalink}})
+    📆 {{activity_date as YYYY-MM-DD, Pacific}} {{activity_type emoji}} [{{title}}]({{permalink}})
     Leader: [{{activity.leader.name}}](<{{activity.leader.leader_permalink}}>){{place clause}}
     Difficulty Ratings: {{comma-concatenated activity.difficulty_rating with optional emojis}}
 
@@ -325,7 +325,7 @@ def send_discord_message(
 
     # Extract message ID from response
     response_data = response.json()
-    message_id = response_data["id"]
+    message_id = str(response_data["id"])
 
     return message_id
 

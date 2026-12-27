@@ -5,6 +5,7 @@ from unittest.mock import MagicMock
 
 import pytest
 import pytz
+from pytest_mock import MockerFixture
 
 from src.discord_client import (
     format_activity_message,
@@ -16,7 +17,7 @@ from src.models import Activity, Leader, Place
 
 
 @pytest.fixture
-def sample_leader():
+def sample_leader() -> Leader:
     """Create a sample leader."""
     return Leader(
         leader_permalink="https://www.mountaineers.org/members/randy-oakley", name="Randy Oakley"
@@ -24,7 +25,7 @@ def sample_leader():
 
 
 @pytest.fixture
-def sample_place():
+def sample_place() -> Place:
     """Create a sample place."""
     return Place(
         place_permalink="https://www.mountaineers.org/activities/routes-places/ski-resorts-nordic-centers/snoqualmie-summit-ski-areas",
@@ -33,7 +34,7 @@ def sample_place():
 
 
 @pytest.fixture
-def sample_activity(sample_leader, sample_place):
+def sample_activity(sample_leader: Leader, sample_place: Place) -> Activity:
     """Create a sample activity."""
     return Activity(
         activity_permalink="https://www.mountaineers.org/activities/activities/backcountry-ski-snowboard-snoqualmie-summit-west-2-2026-02-10",
@@ -49,7 +50,7 @@ def sample_activity(sample_leader, sample_place):
 # Discord Client Tests
 
 
-def test_format_activity_message(sample_activity):
+def test_format_activity_message(sample_activity: Activity) -> None:
     """Test formatting an activity message for Discord."""
     message = format_activity_message(sample_activity)
 
@@ -75,7 +76,7 @@ def test_format_activity_message(sample_activity):
     assert "Difficulty Ratings: 🟢 M1 Intermediate Ski" in message
 
 
-def test_format_activity_message_plain_text_place(sample_leader):
+def test_format_activity_message_plain_text_place(sample_leader: Leader) -> None:
     """Single-pass activities render place_name as plain text (no link)."""
     activity = Activity(
         activity_permalink="https://www.mountaineers.org/activities/activities/x-2026-02-10",
@@ -98,7 +99,7 @@ def test_format_activity_message_plain_text_place(sample_leader):
     assert "at [Snoqualmie Summit West]" not in message
 
 
-def test_format_activity_message_no_place(sample_leader):
+def test_format_activity_message_no_place(sample_leader: Leader) -> None:
     """Activities with neither place nor place_name omit the 'at ...' clause."""
     activity = Activity(
         activity_permalink="https://www.mountaineers.org/activities/activities/x-2026-02-10",
@@ -118,7 +119,7 @@ def test_format_activity_message_no_place(sample_leader):
     assert " at " not in lines[1]
 
 
-def test_format_activity_message_date_conversion():
+def test_format_activity_message_date_conversion() -> None:
     """Test that UTC date is correctly converted to Pacific time."""
     leader = Leader(
         leader_permalink="https://www.mountaineers.org/members/test", name="Test Leader"
@@ -142,7 +143,7 @@ def test_format_activity_message_date_conversion():
     assert message.startswith("📆 2026-02-10")
 
 
-def test_send_discord_message_success(mocker):
+def test_send_discord_message_success(mocker: MockerFixture) -> None:
     """Test successful Discord message send."""
     # Mock requests.post
     mock_response = MagicMock()
@@ -185,7 +186,7 @@ def test_send_discord_message_success(mocker):
     assert payload["content"] == "Test message"
 
 
-def test_send_discord_message_missing_channel_id(mocker):
+def test_send_discord_message_missing_channel_id(mocker: MockerFixture) -> None:
     """Test that missing channel ID raises error."""
     mocker.patch("src.discord_client.DISCORD_CHANNEL_ID", "")
 
@@ -193,7 +194,7 @@ def test_send_discord_message_missing_channel_id(mocker):
         send_discord_message("Test", bot_token="test_token")
 
 
-def test_send_discord_message_missing_bot_token(mocker):
+def test_send_discord_message_missing_bot_token(mocker: MockerFixture) -> None:
     """Test that missing bot token raises error."""
     mocker.patch("src.discord_client.DISCORD_BOT_TOKEN", "")
 
@@ -201,7 +202,7 @@ def test_send_discord_message_missing_bot_token(mocker):
         send_discord_message("Test", channel_id="test_channel")
 
 
-def test_publish_activity_to_discord(mocker, sample_activity):
+def test_publish_activity_to_discord(mocker: MockerFixture, sample_activity: Activity) -> None:
     """Test publishing an activity to Discord."""
     # Mock send_discord_message
     mock_send = mocker.patch("src.discord_client.send_discord_message")
@@ -230,7 +231,7 @@ def test_publish_activity_to_discord(mocker, sample_activity):
 # Publisher Function Tests
 
 
-def test_publisher_handler_success(mocker, sample_activity):
+def test_publisher_handler_success(mocker: MockerFixture, sample_activity: Activity) -> None:
     """Test successful publishing of activity."""
     # Mock get_activity
     mock_get_activity = mocker.patch("src.functions.publisher.get_activity")
@@ -262,7 +263,9 @@ def test_publisher_handler_success(mocker, sample_activity):
     )
 
 
-def test_publisher_handler_already_published(mocker, sample_activity):
+def test_publisher_handler_already_published(
+    mocker: MockerFixture, sample_activity: Activity
+) -> None:
     """Test that publisher skips already-published activities."""
     # Set discord_message_id to simulate already published
     sample_activity.discord_message_id = "9999999999999999"
@@ -288,7 +291,7 @@ def test_publisher_handler_already_published(mocker, sample_activity):
     mock_publish.assert_not_called()
 
 
-def test_publisher_handler_missing_activity_id(mocker):
+def test_publisher_handler_missing_activity_id(mocker: MockerFixture) -> None:
     """Test that publisher returns error if activity_id is missing."""
     result = publisher_handler()
 
@@ -296,7 +299,7 @@ def test_publisher_handler_missing_activity_id(mocker):
     assert "Missing required parameter" in result["error"]
 
 
-def test_publisher_handler_activity_not_found(mocker):
+def test_publisher_handler_activity_not_found(mocker: MockerFixture) -> None:
     """Test that publisher returns error if activity not found."""
     # Mock get_activity to return None
     mock_get_activity = mocker.patch("src.functions.publisher.get_activity")
@@ -310,7 +313,7 @@ def test_publisher_handler_activity_not_found(mocker):
     assert "Activity not found" in result["error"]
 
 
-def test_publisher_handler_discord_error(mocker, sample_activity):
+def test_publisher_handler_discord_error(mocker: MockerFixture, sample_activity: Activity) -> None:
     """Test that publisher handles Discord API errors."""
     # Mock get_activity
     mock_get_activity = mocker.patch("src.functions.publisher.get_activity")

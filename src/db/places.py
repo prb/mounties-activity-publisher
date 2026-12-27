@@ -1,6 +1,5 @@
 """Place collection operations."""
 
-
 from google.cloud.firestore_v1 import DocumentReference
 
 from ..models import Place
@@ -69,6 +68,8 @@ def get_place(document_id: str) -> Place | None:
         return None
 
     data = doc.to_dict()
+    if data is None:
+        return None
     return Place(
         place_permalink=data["place_permalink"],
         name=data["name"],
@@ -91,4 +92,4 @@ def place_exists(document_id: str) -> bool:
     """
     db = get_firestore_client()
     doc_ref = db.collection(COLLECTION_NAME).document(document_id)
-    return doc_ref.get().exists
+    return bool(doc_ref.get().exists)

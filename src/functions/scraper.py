@@ -17,7 +17,7 @@ from ..tasks import enqueue_publish_task
 logger = logging.getLogger(__name__)
 
 
-def scraper_handler(activity_url: str = None) -> dict[str, Any]:
+def scraper_handler(activity_url: str | None = None) -> dict[str, Any]:
     """
     Handle a scrape task - fetch activity detail page and store in Firestore.
 
@@ -64,9 +64,6 @@ def scraper_handler(activity_url: str = None) -> dict[str, Any]:
 
         logger.info(f"Scraping activity: {activity_url}")
 
-        # Extract document ID from URL (final path segment)
-        activity_id = activity_url.rstrip("/").split("/")[-1]
-
         # Fetch activity detail page
         html = fetch_page(activity_url)
 
@@ -76,8 +73,9 @@ def scraper_handler(activity_url: str = None) -> dict[str, Any]:
         logger.info(f"Parsed activity: {activity.title}")
 
         # Create/update leader and place documents
-        leader_id = create_or_update_leader(activity.leader)
-        place_id = create_or_update_place(activity.place)
+        create_or_update_leader(activity.leader)
+        if activity.place is not None:
+            create_or_update_place(activity.place)
 
         # Create activity document
         activity_ref = create_activity(activity)

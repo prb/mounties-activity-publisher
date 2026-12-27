@@ -1,11 +1,13 @@
 """Tests for activity retention: expire_at on writes and the backfill script."""
 
 from datetime import UTC, datetime, timedelta
+from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
+from pytest_mock import MockerFixture
 
 from scripts.backfill_expire_at import backfill
 from src.db import activities
@@ -57,7 +59,7 @@ def test_retention_days_can_be_overridden(monkeypatch: pytest.MonkeyPatch) -> No
     assert compute_expire_at(ACTIVITY_DATE) == ACTIVITY_DATE + timedelta(days=30)
 
 
-def test_create_activity_writes_expire_at(mocker, activity: Activity) -> None:
+def test_create_activity_writes_expire_at(mocker: MockerFixture, activity: Activity) -> None:
     db = mocker.patch("src.db.activities.get_firestore_client").return_value
     doc_ref = db.collection.return_value.document.return_value
 
@@ -67,7 +69,7 @@ def test_create_activity_writes_expire_at(mocker, activity: Activity) -> None:
     assert written["expire_at"] == compute_expire_at(ACTIVITY_DATE)
 
 
-def test_update_activity_keeps_expire_at(mocker, activity: Activity) -> None:
+def test_update_activity_keeps_expire_at(mocker: MockerFixture, activity: Activity) -> None:
     """update_activity overwrites the document, so it must also write expire_at."""
     db = mocker.patch("src.db.activities.get_firestore_client").return_value
     mocker.patch("src.db.activities.activity_exists", return_value=True)
@@ -79,7 +81,7 @@ def test_update_activity_keeps_expire_at(mocker, activity: Activity) -> None:
     assert written["expire_at"] == compute_expire_at(ACTIVITY_DATE)
 
 
-def _doc(doc_id: str, data: dict) -> MagicMock:
+def _doc(doc_id: str, data: dict[str, Any]) -> MagicMock:
     doc = MagicMock()
     doc.id = doc_id
     doc.to_dict.return_value = data

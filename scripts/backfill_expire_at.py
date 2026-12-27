@@ -19,14 +19,14 @@ import argparse
 import os
 import sys
 
-from google.cloud import firestore
+from google.cloud.firestore_v1 import Client
 
 from src.db.activities import ACTIVITY_RETENTION_DAYS, COLLECTION_NAME, compute_expire_at
 
 BATCH_SIZE = 400  # Firestore allows up to 500 writes per batch
 
 
-def backfill(client: firestore.Client, apply: bool) -> tuple[int, int]:
+def backfill(client: Client, apply: bool) -> tuple[int, int]:
     """Set ``expire_at`` on activities that lack it.
 
     Returns:
@@ -75,7 +75,7 @@ def main() -> int:
 
     mode = "APPLY" if args.apply else "DRY RUN"
     print(f"{mode}: project={project}, retention={ACTIVITY_RETENTION_DAYS} days")
-    examined, updated = backfill(firestore.Client(project=project), args.apply)
+    examined, updated = backfill(Client(project=project), args.apply)
     verb = "updated" if args.apply else "would update"
     print(f"Examined {examined} activities; {verb} {updated}.")
     return 0

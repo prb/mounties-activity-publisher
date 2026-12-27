@@ -3,7 +3,7 @@
 import os
 from datetime import datetime, timedelta
 
-from google.cloud.firestore_v1 import DocumentReference
+from google.cloud.firestore_v1 import DocumentReference, Transaction
 
 from ..models import Activity
 from .firestore_client import get_firestore_client
@@ -28,7 +28,9 @@ def compute_expire_at(activity_date: datetime) -> datetime:
     return activity_date + timedelta(days=ACTIVITY_RETENTION_DAYS)
 
 
-def create_activity(activity: Activity, transaction=None) -> DocumentReference:
+def create_activity(
+    activity: Activity, transaction: Transaction | None = None
+) -> DocumentReference:
     """
     Create or update an activity document in Firestore.
 
@@ -165,6 +167,8 @@ def get_activity(document_id: str) -> Activity | None:
         return None
 
     data = doc.to_dict()
+    if data is None:
+        return None
 
     # Fetch referenced leader (required).
     leader_ref = data["leader_ref"]
@@ -214,7 +218,7 @@ def activity_exists(document_id: str) -> bool:
     """
     db = get_firestore_client()
     doc_ref = db.collection(COLLECTION_NAME).document(document_id)
-    return doc_ref.get().exists
+    return bool(doc_ref.get().exists)
 
 
 def update_discord_message_id(document_id: str, message_id: str) -> None:

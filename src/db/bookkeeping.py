@@ -1,8 +1,9 @@
 """Bookkeeping operations for tracking function execution status."""
 
 import logging
+from typing import Any
 
-from google.cloud import firestore
+from google.cloud.firestore_v1 import SERVER_TIMESTAMP
 
 from .firestore_client import get_firestore_client
 
@@ -29,12 +30,12 @@ def update_search_status(status: str, success: bool = False) -> None:
         db = get_firestore_client()
         doc_ref = db.collection(BOOKKEEPING_COLLECTION).document(BOOKKEEPING_DOCUMENT)
 
-        update_data = {
+        update_data: dict[str, Any] = {
             "search_status": status,
         }
 
         if success:
-            update_data["last_search_success"] = firestore.SERVER_TIMESTAMP
+            update_data["last_search_success"] = SERVER_TIMESTAMP
 
         doc_ref.set(update_data, merge=True)
         logger.info(f"Updated search bookkeeping: {status}")
@@ -60,12 +61,12 @@ def update_scrape_status(status: str, success: bool = False) -> None:
         db = get_firestore_client()
         doc_ref = db.collection(BOOKKEEPING_COLLECTION).document(BOOKKEEPING_DOCUMENT)
 
-        update_data = {
+        update_data: dict[str, Any] = {
             "scrape_status": status,
         }
 
         if success:
-            update_data["last_scrape_success"] = firestore.SERVER_TIMESTAMP
+            update_data["last_scrape_success"] = SERVER_TIMESTAMP
 
         doc_ref.set(update_data, merge=True)
         logger.info(f"Updated scrape bookkeeping: {status}")
@@ -91,14 +92,14 @@ def update_publish_status(status: str, success: bool = False) -> None:
         db = get_firestore_client()
         doc_ref = db.collection(BOOKKEEPING_COLLECTION).document(BOOKKEEPING_DOCUMENT)
 
-        update_data = {
+        update_data: dict[str, Any] = {
             "publish_status": status,
         }
 
         # Only update last_publish_success if we actually published
         # (not if we skipped due to existing discord_message_id)
         if success:
-            update_data["last_publish_success"] = firestore.SERVER_TIMESTAMP
+            update_data["last_publish_success"] = SERVER_TIMESTAMP
 
         doc_ref.set(update_data, merge=True)
         logger.info(f"Updated publish bookkeeping: {status}")

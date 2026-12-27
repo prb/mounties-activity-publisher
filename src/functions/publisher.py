@@ -9,7 +9,7 @@ from ..discord_client import DiscordRateLimitError, publish_activity_to_discord
 logger = logging.getLogger(__name__)
 
 
-def publisher_handler(activity_id: str = None) -> dict[str, Any]:
+def publisher_handler(activity_id: str | None = None) -> dict[str, Any]:
     """
     Handle a publish task - send activity to Discord.
 
@@ -56,9 +56,11 @@ def publisher_handler(activity_id: str = None) -> dict[str, Any]:
         # Check if already published
         if activity.discord_message_id:
             logger.info(
-                f"Activity {activity_id} already published to Discord (message ID: {activity.discord_message_id}), skipping"
+                f"Activity {activity_id} already published to Discord "
+                f"(message ID: {activity.discord_message_id}), skipping"
             )
-            # Update status but NOT last_publish_success (per spec: only update when actually publishing)
+            # Update status but NOT last_publish_success (per spec: only update
+            # when actually publishing)
             update_publish_status("Green", success=False)
             return {
                 "status": "skipped",

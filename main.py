@@ -5,6 +5,7 @@ Each function is triggered by Cloud Tasks or Cloud Scheduler.
 """
 
 import logging
+from typing import Any
 
 import functions_framework
 
@@ -42,7 +43,7 @@ logger.info("Firebase initialized")
 
 
 @functions_framework.http
-def searcher(request: Request):
+def searcher(request: Request) -> dict[str, Any]:
     """
     Searcher Cloud Function - processes search results and enqueues scraper tasks.
 
@@ -76,7 +77,7 @@ def searcher(request: Request):
 
 
 @functions_framework.http
-def scraper(request: Request):
+def scraper(request: Request) -> dict[str, Any]:
     """
     Detail Scraper Cloud Function - fetches activity details and stores in Firestore.
 
@@ -107,7 +108,7 @@ def scraper(request: Request):
 
 
 @functions_framework.http
-def publisher(request: Request):
+def publisher(request: Request) -> dict[str, Any]:
     """
     Publisher Cloud Function - publishes activities to Discord.
 
@@ -138,7 +139,7 @@ def publisher(request: Request):
 
 
 @functions_framework.http
-def publishing_catchup(request: Request):
+def publishing_catchup(request: Request) -> dict[str, Any]:
     """
     Publishing Catchup Cloud Function - retries failed/missed publications.
 
@@ -163,7 +164,7 @@ def publishing_catchup(request: Request):
 
 
 @functions_framework.http
-def pause_processing(request: Request):
+def pause_processing(request: Request) -> dict[str, Any]:
     """
     Pause Processing Cloud Function - disables searcher and scraper.
 
@@ -186,7 +187,7 @@ def pause_processing(request: Request):
 
 
 @functions_framework.http
-def resume_processing(request: Request):
+def resume_processing(request: Request) -> dict[str, Any]:
     """
     Resume Processing Cloud Function - enables searcher and scraper.
 
@@ -209,7 +210,7 @@ def resume_processing(request: Request):
 
 
 @functions_framework.http
-def drain_queues(request: Request):
+def drain_queues(request: Request) -> dict[str, Any]:
     """
     Drain Queues Cloud Function - purges all tasks from search and scrape queues.
 

@@ -6,8 +6,10 @@ from the ``result-item`` markup on the listing itself (single-pass). See issue
 """
 
 import logging
+from collections.abc import Iterable
 
 from lxml import html
+from lxml.html import HtmlElement
 
 from ..models import Activity, Leader
 from .helpers import parse_activity_date, parse_difficulty_rating
@@ -53,12 +55,12 @@ def parse_activity_listing(html_content: str) -> tuple[list[Activity], str | Non
     return activities, _extract_next_page_url(tree)
 
 
-def _clean(nodes) -> str:
+def _clean(nodes: Iterable[str]) -> str:
     """Join text nodes and collapse whitespace to single spaces."""
     return " ".join("".join(nodes).split())
 
 
-def _parse_result_item(item) -> Activity | None:
+def _parse_result_item(item: HtmlElement) -> Activity | None:
     """Build an Activity from a single result-item, or None if it should be
     skipped (non-activity row or missing required fields)."""
     hrefs = item.xpath(".//h3[@class='result-title']/a/@href")
@@ -110,7 +112,7 @@ def _parse_result_item(item) -> Activity | None:
     )
 
 
-def _normalize_activity_type(nodes) -> str | None:
+def _normalize_activity_type(nodes: Iterable[str]) -> str | None:
     """Clean the result-type text and strip a trailing ' Trip' so it matches the
     bare type the rest of the system expects."""
     activity_type = _clean(nodes)
@@ -133,7 +135,7 @@ def _place_name_from_title(title: str) -> str | None:
     return name or None
 
 
-def _extract_next_page_url(tree) -> str | None:
+def _extract_next_page_url(tree: HtmlElement) -> str | None:
     """Extract the next-page URL from pagination, if present.
 
     XPath: //nav[@class='pagination']//li[@class='next']/a/@href

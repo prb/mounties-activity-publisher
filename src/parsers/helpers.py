@@ -6,7 +6,7 @@ import pytz
 
 # Range separators used for multi-day activities. We only publish the start
 # date, so we split on the first one we find.
-_DATE_RANGE_SEPARATORS = ("—", "–", " - ")
+_DATE_RANGE_SEPARATORS = ("\u2014", "\u2013", " - ")
 
 _PACIFIC = pytz.timezone("America/Los_Angeles")
 

@@ -40,8 +40,8 @@ def read_secret_file(filename):
     try:
         with open(os.path.join("..", filename)) as f:
             return f.read().strip()
-    except FileNotFoundError:
-        raise ValueError(f"Required secret file '{filename}' not found in project root.")
+    except FileNotFoundError as err:
+        raise ValueError(f"Required secret file '{filename}' not found in project root.") from err
 
 
 discord_channel_id = read_secret_file("DISCORD_CHANNEL_ID.secret")
@@ -501,7 +501,8 @@ search_job = gcp.cloudscheduler.Job(
     http_target=gcp.cloudscheduler.JobHttpTargetArgs(
         http_method="POST",
         uri=searcher.service_config.uri,
-        body="eyJzdGFydF9pbmRleCI6IDAsICJhY3Rpdml0eV90eXBlIjogIkJhY2tjb3VudHJ5IFNraWluZyJ9",  # Base64 encoded {"start_index": 0, "activity_type": "Backcountry Skiing"}
+        # Base64 of {"start_index": 0, "activity_type": "Backcountry Skiing"}
+        body="eyJzdGFydF9pbmRleCI6IDAsICJhY3Rpdml0eV90eXBlIjogIkJhY2tjb3VudHJ5IFNraWluZyJ9",
         oidc_token=gcp.cloudscheduler.JobHttpTargetOidcTokenArgs(
             service_account_email=scheduler_sa.email,
             audience=searcher.service_config.uri,

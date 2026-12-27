@@ -4,7 +4,7 @@ import os
 
 import firebase_admin
 from firebase_admin import credentials, firestore
-from google.cloud.firestore_v1 import Client
+from google.cloud.firestore_v1 import Client, Transaction
 
 _firestore_client: Client | None = None
 
@@ -56,7 +56,7 @@ def get_firestore_client() -> Client:
     return _firestore_client
 
 
-def get_transaction():
+def get_transaction() -> Transaction:
     """
     Get a Firestore transaction object.
 

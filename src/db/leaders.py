@@ -1,6 +1,5 @@
 """Leader collection operations."""
 
-
 from google.cloud.firestore_v1 import DocumentReference
 
 from ..models import Leader
@@ -69,6 +68,8 @@ def get_leader(document_id: str) -> Leader | None:
         return None
 
     data = doc.to_dict()
+    if data is None:
+        return None
     return Leader(
         leader_permalink=data["leader_permalink"],
         name=data["name"],
@@ -91,4 +92,4 @@ def leader_exists(document_id: str) -> bool:
     """
     db = get_firestore_client()
     doc_ref = db.collection(COLLECTION_NAME).document(document_id)
-    return doc_ref.get().exists
+    return bool(doc_ref.get().exists)

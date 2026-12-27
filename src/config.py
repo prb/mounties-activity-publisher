@@ -2,7 +2,7 @@
 
 import logging
 
-from google.cloud import firestore
+from google.cloud.firestore_v1 import SERVER_TIMESTAMP, Client
 
 logger = logging.getLogger(__name__)
 
@@ -14,14 +14,14 @@ CONFIG_DOCUMENT = "config"
 DEFAULT_PROCESSING_ENABLED = True
 
 
-_db_client: firestore.Client | None = None
+_db_client: Client | None = None
 
 
-def get_db() -> firestore.Client:
+def get_db() -> Client:
     """Get or create Firestore client."""
     global _db_client
     if _db_client is None:
-        _db_client = firestore.Client()
+        _db_client = Client()
     return _db_client
 
 
@@ -44,8 +44,8 @@ def is_processing_enabled() -> bool:
         doc = doc_ref.get()
 
         if doc.exists:
-            data = doc.to_dict()
-            enabled = data.get("processing_enabled", DEFAULT_PROCESSING_ENABLED)
+            data = doc.to_dict() or {}
+            enabled = bool(data.get("processing_enabled", DEFAULT_PROCESSING_ENABLED))
             logger.info(f"Processing enabled: {enabled}")
             return enabled
         else:
@@ -79,7 +79,7 @@ def set_processing_enabled(enabled: bool) -> None:
         doc_ref.set(
             {
                 "processing_enabled": enabled,
-                "updated_at": firestore.SERVER_TIMESTAMP,
+                "updated_at": SERVER_TIMESTAMP,
             },
             merge=True,
         )

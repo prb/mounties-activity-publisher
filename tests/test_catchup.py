@@ -1,13 +1,13 @@
 """Tests for publishing catchup functionality."""
 
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 from src.functions.catchup import publishing_catchup_handler
 
 
 @patch("src.functions.catchup.enqueue_publish_task")
 @patch("src.functions.catchup.get_unpublished_activity_ids")
-def test_catchup_handler_success(mock_get_ids, mock_enqueue):
+def test_catchup_handler_success(mock_get_ids: MagicMock, mock_enqueue: MagicMock) -> None:
     """Test successful catchup with multiple unpublished activities."""
     # Arrange
     mock_get_ids.return_value = ["activity1", "activity2", "activity3"]
@@ -26,7 +26,7 @@ def test_catchup_handler_success(mock_get_ids, mock_enqueue):
 
 @patch("src.functions.catchup.enqueue_publish_task")
 @patch("src.functions.catchup.get_unpublished_activity_ids")
-def test_catchup_handler_no_unpublished(mock_get_ids, mock_enqueue):
+def test_catchup_handler_no_unpublished(mock_get_ids: MagicMock, mock_enqueue: MagicMock) -> None:
     """Test catchup when no unpublished activities exist."""
     # Arrange
     mock_get_ids.return_value = []
@@ -44,13 +44,13 @@ def test_catchup_handler_no_unpublished(mock_get_ids, mock_enqueue):
 
 @patch("src.functions.catchup.enqueue_publish_task")
 @patch("src.functions.catchup.get_unpublished_activity_ids")
-def test_catchup_handler_partial_failure(mock_get_ids, mock_enqueue):
+def test_catchup_handler_partial_failure(mock_get_ids: MagicMock, mock_enqueue: MagicMock) -> None:
     """Test catchup continues when some enqueues fail."""
     # Arrange
     mock_get_ids.return_value = ["activity1", "activity2", "activity3"]
 
     # Make enqueue fail for the second activity
-    def enqueue_side_effect(activity_id):
+    def enqueue_side_effect(activity_id: str) -> None:
         if activity_id == "activity2":
             raise Exception("Enqueue failed")
 
@@ -68,7 +68,7 @@ def test_catchup_handler_partial_failure(mock_get_ids, mock_enqueue):
 
 @patch("src.functions.catchup.enqueue_publish_task")
 @patch("src.functions.catchup.get_unpublished_activity_ids")
-def test_catchup_handler_query_failure(mock_get_ids, mock_enqueue):
+def test_catchup_handler_query_failure(mock_get_ids: MagicMock, mock_enqueue: MagicMock) -> None:
     """Test catchup handles query failures gracefully."""
     # Arrange
     mock_get_ids.side_effect = Exception("Firestore query failed")
@@ -84,7 +84,7 @@ def test_catchup_handler_query_failure(mock_get_ids, mock_enqueue):
 
 
 @patch("src.db.activities.get_firestore_client")
-def test_get_unpublished_activity_ids_integration(mock_get_client):
+def test_get_unpublished_activity_ids_integration(mock_get_client: MagicMock) -> None:
     """Test get_unpublished_activity_ids query construction."""
     from src.db.activities import get_unpublished_activity_ids
 
