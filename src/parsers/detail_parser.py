@@ -1,6 +1,7 @@
 """Parser for Mountaineers activity detail pages."""
 
 from datetime import datetime
+
 from lxml import html
 
 from ..models import Activity, Leader, Place
@@ -62,7 +63,7 @@ def extract_title(tree) -> str:
         raise ValueError("Could not find activity title")
 
     # Join and clean whitespace
-    return ' '.join(''.join(title_nodes).split())
+    return " ".join("".join(title_nodes).split())
 
 
 def extract_activity_type(tree) -> str:
@@ -76,7 +77,7 @@ def extract_activity_type(tree) -> str:
         return ""
 
     # Join and clean whitespace
-    return ' '.join(''.join(type_nodes).split())
+    return " ".join("".join(type_nodes).split())
 
 
 def extract_description(tree) -> str:
@@ -90,7 +91,7 @@ def extract_description(tree) -> str:
         return ""
 
     # Join and clean whitespace
-    return ' '.join(''.join(desc_nodes).split())
+    return " ".join("".join(desc_nodes).split())
 
 
 def extract_activity_date(tree) -> datetime:
@@ -119,7 +120,7 @@ def extract_difficulty_rating(tree) -> list[str]:
     if not text_nodes:
         return []
 
-    return parse_difficulty_rating(''.join(text_nodes))
+    return parse_difficulty_rating("".join(text_nodes))
 
 
 def extract_leader(tree) -> Leader:
@@ -131,7 +132,9 @@ def extract_leader(tree) -> Leader:
       - Image: //div[@class='leaders']/div[@class='roster-contact']/img/@src
     """
     # Extract leader name
-    name_nodes = tree.xpath("//div[@class='leaders']/div[@class='roster-contact']/div[not(@class)]/text()")
+    name_nodes = tree.xpath(
+        "//div[@class='leaders']/div[@class='roster-contact']/div[not(@class)]/text()"
+    )
     if not name_nodes:
         raise ValueError("Could not find leader name")
 
@@ -145,8 +148,8 @@ def extract_leader(tree) -> Leader:
     img_url = img_nodes[0].strip()
 
     # Extract the profile URL (everything before @@)
-    if '@@' in img_url:
-        leader_permalink = img_url.split('@@')[0]
+    if "@@" in img_url:
+        leader_permalink = img_url.split("@@")[0]
     else:
         # Fallback: try to construct from image URL pattern
         raise ValueError(f"Could not extract leader permalink from image URL: {img_url}")
@@ -172,7 +175,7 @@ def extract_place(tree) -> Place:
     if not name_nodes:
         raise ValueError("Could not find place name")
 
-    place_name = ''.join(name_nodes).strip()
+    place_name = "".join(name_nodes).strip()
 
     # Extract place URL
     url_nodes = tree.xpath(

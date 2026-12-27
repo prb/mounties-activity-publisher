@@ -3,18 +3,16 @@
 import logging
 import os
 import time
-import requests
-from datetime import datetime
-from typing import Optional
+
 import pytz
+import requests
 
 from .models import Activity
-
 
 logger = logging.getLogger(__name__)
 
 # Discord API base URL
-DISCORD_API_BASE = 'https://discord.com/api/v10'
+DISCORD_API_BASE = "https://discord.com/api/v10"
 
 # Rate limiting (HTTP 429): honor Discord's Retry-After and retry in-line, but
 # never wait more than this many seconds in total. Beyond that, give up and let
@@ -34,21 +32,22 @@ class DiscordRateLimitError(Exception):
 def _retry_after_seconds(response: requests.Response) -> float:
     """Seconds Discord asks us to wait, from the Retry-After header or JSON body."""
     try:
-        return max(float(response.headers['Retry-After']), 0.0)
-    except (KeyError, TypeError, ValueError):
+        return max(float(response.headers["Retry-After"]), 0.0)
+    except KeyError, TypeError, ValueError:
         pass
     try:
-        return max(float(response.json()['retry_after']), 0.0)
-    except (KeyError, TypeError, ValueError):
+        return max(float(response.json()["retry_after"]), 0.0)
+    except KeyError, TypeError, ValueError:
         return 1.0
 
+
 # Version for User-Agent
-VERSION = os.environ.get('APP_VERSION', 'dev')
-USER_AGENT = f'mounties-activities-discord-publisher/{VERSION}'
+VERSION = os.environ.get("APP_VERSION", "dev")
+USER_AGENT = f"mounties-activities-discord-publisher/{VERSION}"
 
 # Discord configuration (from environment variables)
-DISCORD_BOT_TOKEN = os.environ.get('DISCORD_BOT_TOKEN', '')
-DISCORD_CHANNEL_ID = os.environ.get('DISCORD_CHANNEL_ID', '')
+DISCORD_BOT_TOKEN = os.environ.get("DISCORD_BOT_TOKEN", "")
+DISCORD_CHANNEL_ID = os.environ.get("DISCORD_CHANNEL_ID", "")
 
 
 def get_bot_token() -> str:
@@ -84,7 +83,7 @@ def get_channel_id() -> str:
     return DISCORD_CHANNEL_ID
 
 
-def get_activity_type_emoji(activity_type: Optional[str]) -> str:
+def get_activity_type_emoji(activity_type: str | None) -> str:
     """
     Get emoji for activity type.
 
@@ -228,9 +227,9 @@ def format_activity_message(activity: Activity) -> str:
         True
     """
     # Convert activity date from UTC to Pacific time
-    pacific = pytz.timezone('America/Los_Angeles')
+    pacific = pytz.timezone("America/Los_Angeles")
     pacific_date = activity.activity_date.astimezone(pacific)
-    date_str = pacific_date.strftime('%Y-%m-%d')
+    date_str = pacific_date.strftime("%Y-%m-%d")
 
     # Get activity type emoji
     activity_emoji = get_activity_type_emoji(activity.activity_type)
@@ -259,7 +258,9 @@ def format_activity_message(activity: Activity) -> str:
     return message
 
 
-def send_discord_message(content: str, channel_id: Optional[str] = None, bot_token: Optional[str] = None) -> str:
+def send_discord_message(
+    content: str, channel_id: str | None = None, bot_token: str | None = None
+) -> str:
     """
     Send a message to a Discord channel.
 
@@ -293,14 +294,14 @@ def send_discord_message(content: str, channel_id: Optional[str] = None, bot_tok
 
     # Set headers
     headers = {
-        'Authorization': f'Bot {bot_token}',
-        'Content-Type': 'application/json',
-        'User-Agent': USER_AGENT,
+        "Authorization": f"Bot {bot_token}",
+        "Content-Type": "application/json",
+        "User-Agent": USER_AGENT,
     }
 
     # Construct payload
     payload = {
-        'content': content,
+        "content": content,
     }
 
     # Send request, honoring Discord's Retry-After on 429 within a bounded wait
@@ -314,7 +315,9 @@ def send_discord_message(content: str, channel_id: Optional[str] = None, bot_tok
         if attempt >= MAX_SEND_ATTEMPTS or waited + retry_after > MAX_RATE_LIMIT_WAIT_SECONDS:
             logger.warning(f"Discord rate limited (429); giving up (retry after {retry_after:g}s)")
             raise DiscordRateLimitError(retry_after)
-        logger.warning(f"Discord rate limited (429); retrying in {retry_after:g}s (attempt {attempt})")
+        logger.warning(
+            f"Discord rate limited (429); retrying in {retry_after:g}s (attempt {attempt})"
+        )
         time.sleep(retry_after)
         waited += retry_after
         attempt += 1
@@ -322,12 +325,14 @@ def send_discord_message(content: str, channel_id: Optional[str] = None, bot_tok
 
     # Extract message ID from response
     response_data = response.json()
-    message_id = response_data['id']
+    message_id = response_data["id"]
 
     return message_id
 
 
-def publish_activity_to_discord(activity: Activity, channel_id: Optional[str] = None, bot_token: Optional[str] = None) -> str:
+def publish_activity_to_discord(
+    activity: Activity, channel_id: str | None = None, bot_token: str | None = None
+) -> str:
     """
     Publish an activity to Discord.
 

@@ -1,21 +1,22 @@
 """Tests for activity detail parser."""
 
-import pytest
-from pathlib import Path
 from datetime import datetime
-import pytz
+from pathlib import Path
 
+import pytest
+import pytz
+from lxml import html
+
+from src.models import Activity, Leader, Place
 from src.parsers.detail_parser import (
-    parse_activity_detail,
-    extract_title,
-    extract_description,
     extract_activity_date,
+    extract_description,
     extract_difficulty_rating,
     extract_leader,
     extract_place,
+    extract_title,
+    parse_activity_detail,
 )
-from src.models import Activity, Leader, Place
-from lxml import html
 
 
 @pytest.fixture
@@ -66,7 +67,9 @@ def test_extract_difficulty_rating(activity_detail_tree):
 
     assert isinstance(ratings, list)
     assert len(ratings) > 0
-    assert "M1 Intermediate Ski" in ratings or any("M1" in r and "Intermediate" in r for r in ratings)
+    assert "M1 Intermediate Ski" in ratings or any(
+        "M1" in r and "Intermediate" in r for r in ratings
+    )
 
 
 def test_extract_leader(activity_detail_tree):
@@ -88,7 +91,10 @@ def test_extract_place(activity_detail_tree):
 
     assert isinstance(place, Place)
     assert place.name == "Snoqualmie Summit Ski Areas"
-    assert place.place_permalink == "https://www.mountaineers.org/activities/routes-places/ski-resorts-nordic-centers/snoqualmie-summit-ski-areas"
+    assert (
+        place.place_permalink
+        == "https://www.mountaineers.org/activities/routes-places/ski-resorts-nordic-centers/snoqualmie-summit-ski-areas"
+    )
 
     # Test document ID extraction
     assert place.document_id == "ski-resorts-nordic-centers_snoqualmie-summit-ski-areas"

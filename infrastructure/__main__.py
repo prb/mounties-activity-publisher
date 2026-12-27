@@ -1,7 +1,8 @@
-import pulumi
-import pulumi_gcp as gcp
 import os
 import subprocess
+
+import pulumi
+import pulumi_gcp as gcp
 
 # Configuration
 config = pulumi.Config()
@@ -14,11 +15,17 @@ def _git_sha() -> str:
     """Short Git SHA of the checked-out commit, used as the application version
     (User-Agent). Falls back to "dev" outside a Git checkout."""
     try:
-        return subprocess.run(
-            ["git", "rev-parse", "--short", "HEAD"],
-            capture_output=True, text=True, check=True, cwd=os.path.dirname(__file__) or ".",
-        ).stdout.strip() or "dev"
-    except (OSError, subprocess.CalledProcessError):
+        return (
+            subprocess.run(
+                ["git", "rev-parse", "--short", "HEAD"],
+                capture_output=True,
+                text=True,
+                check=True,
+                cwd=os.path.dirname(__file__) or ".",
+            ).stdout.strip()
+            or "dev"
+        )
+    except OSError, subprocess.CalledProcessError:
         return "dev"
 
 
@@ -26,13 +33,16 @@ app_version = os.environ.get("APP_VERSION") or _git_sha()
 # Cloudflare bypass header value for the approved scraping URL (issue #31).
 # Low-sensitivity config (published in the issue); overridable via env.
 mtn_scraper_header_value = os.environ.get("MTN_SCRAPER_HEADER_VALUE", "MountaineersDevRequest")
+
+
 # Load secrets from files
 def read_secret_file(filename):
     try:
-        with open(os.path.join("..", filename), "r") as f:
+        with open(os.path.join("..", filename)) as f:
             return f.read().strip()
     except FileNotFoundError:
         raise ValueError(f"Required secret file '{filename}' not found in project root.")
+
 
 discord_channel_id = read_secret_file("DISCORD_CHANNEL_ID.secret")
 discord_bot_token = read_secret_file("DISCORD_BOT_TOKEN.secret")
@@ -51,35 +61,33 @@ apis = [
 ]
 
 for api in apis:
-    gcp.projects.Service(f"enable-{api}",
-        service=api,
-        disable_on_destroy=False)
+    gcp.projects.Service(f"enable-{api}", service=api, disable_on_destroy=False)
 
 # ... (rest of the file content is preserved by not selecting it for replacement) ...
 
 # 8. Monitoring and Alerting
 
 # Create an Email Notification Channel
-email_channel = gcp.monitoring.NotificationChannel("email-alert-channel",
+email_channel = gcp.monitoring.NotificationChannel(
+    "email-alert-channel",
     display_name="Email Alerts",
     type="email",
-    labels={
-        "email_address": "skioutings-errors@mult.ifario.us"
-    },
+    labels={"email_address": "skioutings-errors@mult.ifario.us"},
     description="Email channel for application errors",
     enabled=True,
-    project=project
+    project=project,
 )
 
 # Create an Alert Policy for Error Logs
-error_log_policy = gcp.monitoring.AlertPolicy("error-log-policy",
+error_log_policy = gcp.monitoring.AlertPolicy(
+    "error-log-policy",
     display_name="Application Error Logs",
     combiner="OR",
     conditions=[
         gcp.monitoring.AlertPolicyConditionArgs(
             display_name="Error Log Condition",
             condition_matched_log=gcp.monitoring.AlertPolicyConditionConditionMatchedLogArgs(
-                filter=f'resource.type="cloud_run_revision" AND severity>="ERROR"',
+                filter='resource.type="cloud_run_revision" AND severity>="ERROR"',
             ),
         )
     ],
@@ -89,7 +97,7 @@ error_log_policy = gcp.monitoring.AlertPolicy("error-log-policy",
             period="300s"  # Limit notifications to once every 5 minutes
         )
     ),
-    project=project
+    project=project,
 )
 
 # 2. Firestore Database
@@ -106,12 +114,14 @@ error_log_policy = gcp.monitoring.AlertPolicy("error-log-policy",
 # their `expire_at` timestamp passes (set to activity_date + retention days when
 # the activity is written; see src/db/activities.py). Deletion is not immediate
 # (typically within about a day of expiry). Leaders and places are kept.
-activities_ttl = gcp.firestore.Field("activities-expire-at-ttl",
+activities_ttl = gcp.firestore.Field(
+    "activities-expire-at-ttl",
     project=project,
     database="(default)",
     collection="activities",
     field="expire_at",
-    ttl_config=gcp.firestore.FieldTtlConfigArgs())
+    ttl_config=gcp.firestore.FieldTtlConfigArgs(),
+)
 
 # Initialize system configuration document
 # This ensures the processing_enabled flag exists with a default value
@@ -120,32 +130,50 @@ activities_ttl = gcp.firestore.Field("activities-expire-at-ttl",
 # The config.py module has fail-open behavior (defaults to True if not set)
 
 # 3. Service Accounts
-scheduler_sa = gcp.serviceaccount.Account("scheduler-invoker",
+scheduler_sa = gcp.serviceaccount.Account(
+    "scheduler-invoker",
     account_id="scheduler-invoker",
     display_name="Cloud Scheduler Invoker",
-    description="Service account for Cloud Scheduler to invoke Cloud Functions with OIDC")
+    description="Service account for Cloud Scheduler to invoke Cloud Functions with OIDC",
+)
 
 # 4. Cloud Tasks Queues
 queues = [
     {
         "name": "search-queue",
         "rate_limits": {"max_dispatches_per_second": 0.17, "max_concurrent_dispatches": 1},
-        "retry_config": {"max_attempts": 3, "min_backoff": "10s", "max_backoff": "60s", "max_doublings": 3}
+        "retry_config": {
+            "max_attempts": 3,
+            "min_backoff": "10s",
+            "max_backoff": "60s",
+            "max_doublings": 3,
+        },
     },
     {
         "name": "scrape-queue",
         "rate_limits": {"max_dispatches_per_second": 0.5, "max_concurrent_dispatches": 5},
-        "retry_config": {"max_attempts": 3, "min_backoff": "10s", "max_backoff": "120s", "max_doublings": 3}
+        "retry_config": {
+            "max_attempts": 3,
+            "min_backoff": "10s",
+            "max_backoff": "120s",
+            "max_doublings": 3,
+        },
     },
     {
         "name": "publish-queue",
         "rate_limits": {"max_dispatches_per_second": 0.08, "max_concurrent_dispatches": 1},
-        "retry_config": {"max_attempts": 3, "min_backoff": "2s", "max_backoff": "60s", "max_doublings": 3}
-    }
+        "retry_config": {
+            "max_attempts": 3,
+            "min_backoff": "2s",
+            "max_backoff": "60s",
+            "max_doublings": 3,
+        },
+    },
 ]
 
 for q in queues:
-    gcp.cloudtasks.Queue(q["name"],
+    gcp.cloudtasks.Queue(
+        q["name"],
         location=region,
         name=q["name"],
         rate_limits=gcp.cloudtasks.QueueRateLimitsArgs(
@@ -157,30 +185,33 @@ for q in queues:
             min_backoff=q["retry_config"]["min_backoff"],
             max_backoff=q["retry_config"]["max_backoff"],
             max_doublings=q["retry_config"]["max_doublings"],
-        ))
+        ),
+    )
 
 # 5. Secrets
 # Manage the Discord Bot Token secret version
 # The secret container "discord-bot-token" already exists (managed manually or by legacy scripts)
 bot_token_secret = gcp.secretmanager.get_secret(secret_id="discord-bot-token")
 
-bot_token_secret_version = gcp.secretmanager.SecretVersion("discord-bot-token-version",
-    secret=bot_token_secret.id,
-    secret_data=discord_bot_token)
+bot_token_secret_version = gcp.secretmanager.SecretVersion(
+    "discord-bot-token-version", secret=bot_token_secret.id, secret_data=discord_bot_token
+)
 
 # 6. Cloud Functions (Gen 2)
 
 # Archive the source code
 # We exclude infrastructure folder, .git, etc.
-code_archive = pulumi.AssetArchive({
-    ".": pulumi.FileArchive("..") # Archive the parent directory (root of repo)
-})
+code_archive = pulumi.AssetArchive(
+    {
+        ".": pulumi.FileArchive("..")  # Archive the parent directory (root of repo)
+    }
+)
 
 # Upload source to a bucket
 source_bucket = gcp.storage.Bucket("source-bucket", location=region)
-source_object = gcp.storage.BucketObject("source-zip",
-    bucket=source_bucket.name,
-    source=code_archive)
+source_object = gcp.storage.BucketObject(
+    "source-zip", bucket=source_bucket.name, source=code_archive
+)
 
 # Common Function Args
 common_args = {
@@ -193,22 +224,23 @@ common_args = {
                 bucket=source_bucket.name,
                 object=source_object.name,
             )
-        )
+        ),
     ),
     "service_config": gcp.cloudfunctionsv2.FunctionServiceConfigArgs(
         max_instance_count=1,
-        available_memory="512M", # Default
+        available_memory="512M",  # Default
         timeout_seconds=540,
         environment_variables={
             "GCP_PROJECT": project,
             "GCP_LOCATION": region,
             "DEPLOY_ENV": deploy_env,
-        }
-    )
+        },
+    ),
 }
 
 # Searcher Function
-searcher = gcp.cloudfunctionsv2.Function("searcher",
+searcher = gcp.cloudfunctionsv2.Function(
+    "searcher",
     location=region,
     name="searcher",
     build_config=gcp.cloudfunctionsv2.FunctionBuildConfigArgs(
@@ -219,7 +251,7 @@ searcher = gcp.cloudfunctionsv2.Function("searcher",
                 bucket=source_bucket.name,
                 object=source_object.name,
             )
-        )
+        ),
     ),
     service_config=gcp.cloudfunctionsv2.FunctionServiceConfigArgs(
         max_instance_count=1,
@@ -232,12 +264,13 @@ searcher = gcp.cloudfunctionsv2.Function("searcher",
             "APP_VERSION": app_version,
             # Searcher fetches the approved listing and needs the bypass header.
             "MTN_SCRAPER_HEADER_VALUE": mtn_scraper_header_value,
-        }
-    )
+        },
+    ),
 )
 
 # Scraper Function
-scraper = gcp.cloudfunctionsv2.Function("scraper",
+scraper = gcp.cloudfunctionsv2.Function(
+    "scraper",
     location=region,
     name="scraper",
     build_config=gcp.cloudfunctionsv2.FunctionBuildConfigArgs(
@@ -248,7 +281,7 @@ scraper = gcp.cloudfunctionsv2.Function("scraper",
                 bucket=source_bucket.name,
                 object=source_object.name,
             )
-        )
+        ),
     ),
     service_config=gcp.cloudfunctionsv2.FunctionServiceConfigArgs(
         max_instance_count=1,
@@ -259,12 +292,13 @@ scraper = gcp.cloudfunctionsv2.Function("scraper",
             "GCP_LOCATION": region,
             "DEPLOY_ENV": deploy_env,
             "APP_VERSION": app_version,
-        }
-    )
+        },
+    ),
 )
 
 # Publisher Function
-publisher = gcp.cloudfunctionsv2.Function("publisher",
+publisher = gcp.cloudfunctionsv2.Function(
+    "publisher",
     location=region,
     name="publisher",
     build_config=gcp.cloudfunctionsv2.FunctionBuildConfigArgs(
@@ -275,7 +309,7 @@ publisher = gcp.cloudfunctionsv2.Function("publisher",
                 bucket=source_bucket.name,
                 object=source_object.name,
             )
-        )
+        ),
     ),
     service_config=gcp.cloudfunctionsv2.FunctionServiceConfigArgs(
         max_instance_count=1,
@@ -292,14 +326,15 @@ publisher = gcp.cloudfunctionsv2.Function("publisher",
                 key="DISCORD_BOT_TOKEN",
                 project_id=project,
                 secret=bot_token_secret.secret_id,
-                version="latest"
+                version="latest",
             )
-        ]
-    )
+        ],
+    ),
 )
 
 # Publishing Catchup Function
-publishing_catchup = gcp.cloudfunctionsv2.Function("publishing-catchup",
+publishing_catchup = gcp.cloudfunctionsv2.Function(
+    "publishing-catchup",
     location=region,
     name="publishing-catchup",
     build_config=gcp.cloudfunctionsv2.FunctionBuildConfigArgs(
@@ -310,7 +345,7 @@ publishing_catchup = gcp.cloudfunctionsv2.Function("publishing-catchup",
                 bucket=source_bucket.name,
                 object=source_object.name,
             )
-        )
+        ),
     ),
     service_config=gcp.cloudfunctionsv2.FunctionServiceConfigArgs(
         max_instance_count=1,
@@ -320,12 +355,13 @@ publishing_catchup = gcp.cloudfunctionsv2.Function("publishing-catchup",
             "GCP_PROJECT": project,
             "GCP_LOCATION": region,
             "DEPLOY_ENV": deploy_env,
-        }
-    )
+        },
+    ),
 )
 
 # Pause Processing Function
-pause_processing = gcp.cloudfunctionsv2.Function("pause-processing",
+pause_processing = gcp.cloudfunctionsv2.Function(
+    "pause-processing",
     location=region,
     name="pause-processing",
     build_config=gcp.cloudfunctionsv2.FunctionBuildConfigArgs(
@@ -336,7 +372,7 @@ pause_processing = gcp.cloudfunctionsv2.Function("pause-processing",
                 bucket=source_bucket.name,
                 object=source_object.name,
             )
-        )
+        ),
     ),
     service_config=gcp.cloudfunctionsv2.FunctionServiceConfigArgs(
         max_instance_count=1,
@@ -346,12 +382,13 @@ pause_processing = gcp.cloudfunctionsv2.Function("pause-processing",
             "GCP_PROJECT": project,
             "GCP_LOCATION": region,
             "DEPLOY_ENV": deploy_env,
-        }
-    )
+        },
+    ),
 )
 
 # Resume Processing Function
-resume_processing = gcp.cloudfunctionsv2.Function("resume-processing",
+resume_processing = gcp.cloudfunctionsv2.Function(
+    "resume-processing",
     location=region,
     name="resume-processing",
     build_config=gcp.cloudfunctionsv2.FunctionBuildConfigArgs(
@@ -362,7 +399,7 @@ resume_processing = gcp.cloudfunctionsv2.Function("resume-processing",
                 bucket=source_bucket.name,
                 object=source_object.name,
             )
-        )
+        ),
     ),
     service_config=gcp.cloudfunctionsv2.FunctionServiceConfigArgs(
         max_instance_count=1,
@@ -372,12 +409,13 @@ resume_processing = gcp.cloudfunctionsv2.Function("resume-processing",
             "GCP_PROJECT": project,
             "GCP_LOCATION": region,
             "DEPLOY_ENV": deploy_env,
-        }
-    )
+        },
+    ),
 )
 
 # Drain Queues Function
-drain_queues = gcp.cloudfunctionsv2.Function("drain-queues",
+drain_queues = gcp.cloudfunctionsv2.Function(
+    "drain-queues",
     location=region,
     name="drain-queues",
     build_config=gcp.cloudfunctionsv2.FunctionBuildConfigArgs(
@@ -388,7 +426,7 @@ drain_queues = gcp.cloudfunctionsv2.Function("drain-queues",
                 bucket=source_bucket.name,
                 object=source_object.name,
             )
-        )
+        ),
     ),
     service_config=gcp.cloudfunctionsv2.FunctionServiceConfigArgs(
         max_instance_count=1,
@@ -398,31 +436,43 @@ drain_queues = gcp.cloudfunctionsv2.Function("drain-queues",
             "GCP_PROJECT": project,
             "GCP_LOCATION": region,
             "DEPLOY_ENV": deploy_env,
-        }
-    )
+        },
+    ),
 )
 
 # 7. IAM Bindings
 
 # Grant Cloud Run Invoker to Scheduler SA for each function
-functions = [searcher, scraper, publisher, publishing_catchup, pause_processing, resume_processing, drain_queues]
+functions = [
+    searcher,
+    scraper,
+    publisher,
+    publishing_catchup,
+    pause_processing,
+    resume_processing,
+    drain_queues,
+]
 for func in functions:
-    gcp.cloudrun.IamMember(f"invoker-{func._name}",
+    gcp.cloudrun.IamMember(
+        f"invoker-{func._name}",
         service=func.name,
         location=region,
         role="roles/run.invoker",
-        member=pulumi.Output.concat("serviceAccount:", scheduler_sa.email))
+        member=pulumi.Output.concat("serviceAccount:", scheduler_sa.email),
+    )
 
 # Grant Cloud Run Invoker to App Engine SA (for Cloud Tasks)
 # We need to get the App Engine SA email. It's usually project_id@appspot.gserviceaccount.com
 app_engine_sa = f"{project}@appspot.gserviceaccount.com"
 
 for func in [searcher, scraper, publisher]:
-    gcp.cloudrun.IamMember(f"tasks-invoker-{func._name}",
+    gcp.cloudrun.IamMember(
+        f"tasks-invoker-{func._name}",
         service=func.name,
         location=region,
         role="roles/run.invoker",
-        member=f"serviceAccount:{app_engine_sa}")
+        member=f"serviceAccount:{app_engine_sa}",
+    )
 
 # Grant Secret Accessor to Compute SA (for Publisher)
 # Compute SA is usually project_number-compute@developer.gserviceaccount.com
@@ -430,16 +480,19 @@ for func in [searcher, scraper, publisher]:
 project_data = gcp.organizations.get_project(project_id=project)
 compute_sa = f"{project_data.number}-compute@developer.gserviceaccount.com"
 
-gcp.secretmanager.SecretIamMember("secret-accessor",
+gcp.secretmanager.SecretIamMember(
+    "secret-accessor",
     secret_id=bot_token_secret.id,
     role="roles/secretmanager.secretAccessor",
-    member=f"serviceAccount:{compute_sa}")
+    member=f"serviceAccount:{compute_sa}",
+)
 
 
 # 7. Cloud Scheduler Jobs
 
 # Search Scheduler
-search_job = gcp.cloudscheduler.Job("search-scheduler",
+search_job = gcp.cloudscheduler.Job(
+    "search-scheduler",
     region=region,
     name="search-scheduler",
     description="Trigger search for new activities every hour",
@@ -448,15 +501,17 @@ search_job = gcp.cloudscheduler.Job("search-scheduler",
     http_target=gcp.cloudscheduler.JobHttpTargetArgs(
         http_method="POST",
         uri=searcher.service_config.uri,
-        body='eyJzdGFydF9pbmRleCI6IDAsICJhY3Rpdml0eV90eXBlIjogIkJhY2tjb3VudHJ5IFNraWluZyJ9', # Base64 encoded {"start_index": 0, "activity_type": "Backcountry Skiing"}
+        body="eyJzdGFydF9pbmRleCI6IDAsICJhY3Rpdml0eV90eXBlIjogIkJhY2tjb3VudHJ5IFNraWluZyJ9",  # Base64 encoded {"start_index": 0, "activity_type": "Backcountry Skiing"}
         oidc_token=gcp.cloudscheduler.JobHttpTargetOidcTokenArgs(
             service_account_email=scheduler_sa.email,
             audience=searcher.service_config.uri,
-        )
-    ))
+        ),
+    ),
+)
 
 # Catchup Scheduler
-catchup_job = gcp.cloudscheduler.Job("publishing-catchup-scheduler",
+catchup_job = gcp.cloudscheduler.Job(
+    "publishing-catchup-scheduler",
     region=region,
     name="publishing-catchup-scheduler",
     description="Retry failed publications every hour on the half hour",
@@ -465,12 +520,13 @@ catchup_job = gcp.cloudscheduler.Job("publishing-catchup-scheduler",
     http_target=gcp.cloudscheduler.JobHttpTargetArgs(
         http_method="POST",
         uri=publishing_catchup.service_config.uri,
-        body='e30=', # Base64 encoded {}
+        body="e30=",  # Base64 encoded {}
         oidc_token=gcp.cloudscheduler.JobHttpTargetOidcTokenArgs(
             service_account_email=scheduler_sa.email,
             audience=publishing_catchup.service_config.uri,
-        )
-    ))
+        ),
+    ),
+)
 
 # Exports
 pulumi.export("searcher_url", searcher.service_config.uri)

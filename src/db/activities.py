@@ -2,20 +2,19 @@
 
 import os
 from datetime import datetime, timedelta
-from typing import Optional
+
 from google.cloud.firestore_v1 import DocumentReference
 
-from ..models import Activity, Leader, Place
+from ..models import Activity
 from .firestore_client import get_firestore_client
 from .leaders import get_leader
 from .places import get_place
 
-
-COLLECTION_NAME = 'activities'
+COLLECTION_NAME = "activities"
 
 # Activities are deleted by a Firestore TTL policy on `expire_at` (see the Pulumi
 # program), this many days after the activity date.
-ACTIVITY_RETENTION_DAYS = int(os.environ.get('ACTIVITY_RETENTION_DAYS', '365'))
+ACTIVITY_RETENTION_DAYS = int(os.environ.get("ACTIVITY_RETENTION_DAYS", "365"))
 
 
 def compute_expire_at(activity_date: datetime) -> datetime:
@@ -29,11 +28,10 @@ def compute_expire_at(activity_date: datetime) -> datetime:
     return activity_date + timedelta(days=ACTIVITY_RETENTION_DAYS)
 
 
-
 def create_activity(activity: Activity, transaction=None) -> DocumentReference:
     """
     Create or update an activity document in Firestore.
-    
+
     This function is idempotent - calling it multiple times with the same
     activity will simply overwrite the document with the same data.
 
@@ -52,30 +50,31 @@ def create_activity(activity: Activity, transaction=None) -> DocumentReference:
 
     # Create references to leader and (optionally) place. Single-pass listing
     # activities have no linkable place, only a plain-text place_name.
-    leader_ref = db.collection('leaders').document(activity.leader.document_id)
+    leader_ref = db.collection("leaders").document(activity.leader.document_id)
     place_ref = (
-        db.collection('places').document(activity.place.document_id)
-        if activity.place is not None else None
+        db.collection("places").document(activity.place.document_id)
+        if activity.place is not None
+        else None
     )
 
     # Build data dict
     # Note: discord_message_id is kept even when None so we can query for unpublished activities
     data = {
-        'activity_permalink': activity.activity_permalink,
-        'title': activity.title,
-        'description': activity.description,
-        'difficulty_rating': activity.difficulty_rating,
-        'activity_date': activity.activity_date,
-        'leader_ref': leader_ref,
-        'place_ref': place_ref,
-        'place_name': activity.place_name,
-        'activity_type': activity.activity_type,
-        'branch': activity.branch,
-        'discord_message_id': activity.discord_message_id,  # Always include, even if None
-        'expire_at': compute_expire_at(activity.activity_date),
+        "activity_permalink": activity.activity_permalink,
+        "title": activity.title,
+        "description": activity.description,
+        "difficulty_rating": activity.difficulty_rating,
+        "activity_date": activity.activity_date,
+        "leader_ref": leader_ref,
+        "place_ref": place_ref,
+        "place_name": activity.place_name,
+        "activity_type": activity.activity_type,
+        "branch": activity.branch,
+        "discord_message_id": activity.discord_message_id,  # Always include, even if None
+        "expire_at": compute_expire_at(activity.activity_date),
     }
     # Remove other keys with None values (but keep discord_message_id)
-    data = {k: v for k, v in data.items() if k == 'discord_message_id' or v is not None}
+    data = {k: v for k, v in data.items() if k == "discord_message_id" or v is not None}
 
     # Idempotent set - will create or overwrite
     if transaction:
@@ -111,28 +110,29 @@ def update_activity(activity: Activity) -> DocumentReference:
         raise ValueError(f"Activity {doc_id} does not exist")
 
     # Create references to leader and (optionally) place.
-    leader_ref = db.collection('leaders').document(activity.leader.document_id)
+    leader_ref = db.collection("leaders").document(activity.leader.document_id)
     place_ref = (
-        db.collection('places').document(activity.place.document_id)
-        if activity.place is not None else None
+        db.collection("places").document(activity.place.document_id)
+        if activity.place is not None
+        else None
     )
 
     doc_ref = db.collection(COLLECTION_NAME).document(doc_id)
 
     # Build data dict and omit None values
     data = {
-        'activity_permalink': activity.activity_permalink,
-        'title': activity.title,
-        'description': activity.description,
-        'difficulty_rating': activity.difficulty_rating,
-        'activity_date': activity.activity_date,
-        'leader_ref': leader_ref,
-        'place_ref': place_ref,
-        'place_name': activity.place_name,
-        'activity_type': activity.activity_type,
-        'branch': activity.branch,
-        'discord_message_id': activity.discord_message_id,
-        'expire_at': compute_expire_at(activity.activity_date),
+        "activity_permalink": activity.activity_permalink,
+        "title": activity.title,
+        "description": activity.description,
+        "difficulty_rating": activity.difficulty_rating,
+        "activity_date": activity.activity_date,
+        "leader_ref": leader_ref,
+        "place_ref": place_ref,
+        "place_name": activity.place_name,
+        "activity_type": activity.activity_type,
+        "branch": activity.branch,
+        "discord_message_id": activity.discord_message_id,
+        "expire_at": compute_expire_at(activity.activity_date),
     }
     # Remove keys with None values
     data = {k: v for k, v in data.items() if v is not None}
@@ -142,7 +142,7 @@ def update_activity(activity: Activity) -> DocumentReference:
     return doc_ref
 
 
-def get_activity(document_id: str) -> Optional[Activity]:
+def get_activity(document_id: str) -> Activity | None:
     """
     Get an activity by document ID, including referenced leader and place.
 
@@ -167,7 +167,7 @@ def get_activity(document_id: str) -> Optional[Activity]:
     data = doc.to_dict()
 
     # Fetch referenced leader (required).
-    leader_ref = data['leader_ref']
+    leader_ref = data["leader_ref"]
     leader = get_leader(leader_ref.id)
     if not leader:
         # Referenced document missing - should not happen
@@ -176,7 +176,7 @@ def get_activity(document_id: str) -> Optional[Activity]:
     # Place is optional: single-pass listing activities have no place_ref, only
     # a plain-text place_name.
     place = None
-    place_ref = data.get('place_ref')
+    place_ref = data.get("place_ref")
     if place_ref is not None:
         place = get_place(place_ref.id)
         if not place:
@@ -184,17 +184,17 @@ def get_activity(document_id: str) -> Optional[Activity]:
             raise ValueError(f"Activity {document_id} has missing place reference")
 
     return Activity(
-        activity_permalink=data['activity_permalink'],
-        title=data['title'],
-        description=data['description'],
-        difficulty_rating=data['difficulty_rating'],
-        activity_date=data['activity_date'],
+        activity_permalink=data["activity_permalink"],
+        title=data["title"],
+        description=data["description"],
+        difficulty_rating=data["difficulty_rating"],
+        activity_date=data["activity_date"],
         leader=leader,
         place=place,
-        place_name=data.get('place_name'),
-        activity_type=data.get('activity_type'),
-        branch=data.get('branch'),
-        discord_message_id=data.get('discord_message_id'),
+        place_name=data.get("place_name"),
+        activity_type=data.get("activity_type"),
+        branch=data.get("branch"),
+        discord_message_id=data.get("discord_message_id"),
     )
 
 
@@ -237,7 +237,7 @@ def update_discord_message_id(document_id: str, message_id: str) -> None:
     if not doc_ref.get().exists:
         raise ValueError(f"Activity {document_id} does not exist")
 
-    doc_ref.update({'discord_message_id': message_id})
+    doc_ref.update({"discord_message_id": message_id})
 
 
 def get_unpublished_activity_ids() -> list[str]:
@@ -255,7 +255,9 @@ def get_unpublished_activity_ids() -> list[str]:
     db = get_firestore_client()
 
     # Query for activities where discord_message_id field doesn't exist or is null
-    query = db.collection(COLLECTION_NAME).where(field_path='discord_message_id', op_string='==', value=None)
+    query = db.collection(COLLECTION_NAME).where(
+        field_path="discord_message_id", op_string="==", value=None
+    )
 
     docs = query.stream()
 

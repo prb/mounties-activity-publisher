@@ -5,31 +5,31 @@ Each function is triggered by Cloud Tasks or Cloud Scheduler.
 """
 
 import logging
+
 import functions_framework
+
+# Configure logging
+import google.cloud.logging
 from flask import Request
 
 from src.db import initialize_firebase
 from src.functions import (
-    searcher_handler,
-    scraper_handler,
+    drain_queues_handler,
+    pause_processing_handler,
     publisher_handler,
     publishing_catchup_handler,
-    pause_processing_handler,
     resume_processing_handler,
-    drain_queues_handler,
+    scraper_handler,
+    searcher_handler,
 )
 
-
-# Configure logging
-import google.cloud.logging
 try:
     client = google.cloud.logging.Client()
     client.setup_logging()
 except Exception:
     # Fallback for local development or if credentials missing
     logging.basicConfig(
-        level=logging.INFO,
-        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+        level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
     )
 
 logger = logging.getLogger(__name__)
@@ -66,8 +66,8 @@ def searcher(request: Request):
     logger.info(f"Request payload: {request_json}")
 
     # Extract parameters and call handler
-    start_index = request_json.get('start_index', 0)
-    activity_type = request_json.get('activity_type', 'Backcountry Skiing')
+    start_index = request_json.get("start_index", 0)
+    activity_type = request_json.get("activity_type", "Backcountry Skiing")
     result = searcher_handler(start_index=start_index, activity_type=activity_type)
 
     logger.info(f"Searcher result: {result}")
@@ -98,7 +98,7 @@ def scraper(request: Request):
     logger.info(f"Request payload: {request_json}")
 
     # Extract parameter and call handler
-    activity_url = request_json.get('activity_url')
+    activity_url = request_json.get("activity_url")
     result = scraper_handler(activity_url=activity_url)
 
     logger.info(f"Scraper result: {result}")
@@ -129,7 +129,7 @@ def publisher(request: Request):
     logger.info(f"Request payload: {request_json}")
 
     # Extract parameter and call handler
-    activity_id = request_json.get('activity_id')
+    activity_id = request_json.get("activity_id")
     result = publisher_handler(activity_id=activity_id)
 
     logger.info(f"Publisher result: {result}")

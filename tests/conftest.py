@@ -26,6 +26,8 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     emulator_items = [item for item in items if item.get_closest_marker("emulator")]
     if not emulator_items or _emulator_reachable():
         return
-    skip = pytest.mark.skip(reason="Firestore emulator not reachable (firebase emulators:start --only firestore)")
+    skip = pytest.mark.skip(
+        reason="Firestore emulator not reachable (firebase emulators:start --only firestore)"
+    )
     for item in emulator_items:
         item.add_marker(skip)

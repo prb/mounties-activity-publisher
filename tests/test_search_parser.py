@@ -1,12 +1,13 @@
 """Tests for search results parser."""
 
-import pytest
 from pathlib import Path
 
+import pytest
+
 from src.parsers.search_parser import (
-    parse_search_results,
     extract_activity_urls,
     extract_next_page_url,
+    parse_search_results,
 )
 
 
@@ -37,7 +38,10 @@ def test_extract_activity_urls_no_next(search_response_no_next):
         assert "backcountry-ski" in url.lower()
 
     # Spot check first URL
-    assert urls[0] == "https://www.mountaineers.org/activities/activities/backcountry-ski-snowboard-snoqualmie-summit-west-2-2026-02-10"
+    assert (
+        urls[0]
+        == "https://www.mountaineers.org/activities/activities/backcountry-ski-snowboard-snoqualmie-summit-west-2-2026-02-10"
+    )
 
 
 def test_extract_activity_urls_with_next(search_response_with_next):

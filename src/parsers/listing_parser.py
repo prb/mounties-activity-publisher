@@ -6,27 +6,25 @@ from the ``result-item`` markup on the listing itself (single-pass). See issue
 """
 
 import logging
-from typing import Optional
 
 from lxml import html
 
 from ..models import Activity, Leader
 from .helpers import parse_activity_date, parse_difficulty_rating
 
-
 logger = logging.getLogger(__name__)
 
 # Only rows whose permalink is under this path are real activities; the folder
 # can also contain routes/places and other content with result-title links.
-_ACTIVITY_PATH = '/activities/activities/'
+_ACTIVITY_PATH = "/activities/activities/"
 
 # The listing renders the activity type with a trailing " Trip"
 # (e.g. "Backcountry Skiing Trip"); the rest of the system keys on the bare
 # type ("Backcountry Skiing"), e.g. for the Discord emoji lookup.
-_TYPE_SUFFIX = ' Trip'
+_TYPE_SUFFIX = " Trip"
 
 
-def parse_activity_listing(html_content: str) -> tuple[list[Activity], Optional[str]]:
+def parse_activity_listing(html_content: str) -> tuple[list[Activity], str | None]:
     """
     Parse a faceted-query listing page into activities and the next-page URL.
 
@@ -57,10 +55,10 @@ def parse_activity_listing(html_content: str) -> tuple[list[Activity], Optional[
 
 def _clean(nodes) -> str:
     """Join text nodes and collapse whitespace to single spaces."""
-    return ' '.join(''.join(nodes).split())
+    return " ".join("".join(nodes).split())
 
 
-def _parse_result_item(item) -> Optional[Activity]:
+def _parse_result_item(item) -> Activity | None:
     """Build an Activity from a single result-item, or None if it should be
     skipped (non-activity row or missing required fields)."""
     hrefs = item.xpath(".//h3[@class='result-title']/a/@href")
@@ -86,7 +84,7 @@ def _parse_result_item(item) -> Optional[Activity]:
     # Date is required.
     date_nodes = item.xpath(".//div[@class='result-date']/text()")
     try:
-        activity_date = parse_activity_date(''.join(date_nodes))
+        activity_date = parse_activity_date("".join(date_nodes))
     except ValueError as e:
         logger.warning(f"Skipping activity with unparseable date ({permalink}): {e}")
         return None
@@ -100,7 +98,9 @@ def _parse_result_item(item) -> Optional[Activity]:
         activity_permalink=permalink,
         title=title,
         description=_clean(item.xpath(".//div[@class='result-summary']/text()")),
-        difficulty_rating=parse_difficulty_rating(''.join(item.xpath(".//div[@class='result-difficulty']/text()"))),
+        difficulty_rating=parse_difficulty_rating(
+            "".join(item.xpath(".//div[@class='result-difficulty']/text()"))
+        ),
         activity_date=activity_date,
         place=None,
         place_name=_place_name_from_title(title),
@@ -110,30 +110,30 @@ def _parse_result_item(item) -> Optional[Activity]:
     )
 
 
-def _normalize_activity_type(nodes) -> Optional[str]:
+def _normalize_activity_type(nodes) -> str | None:
     """Clean the result-type text and strip a trailing ' Trip' so it matches the
     bare type the rest of the system expects."""
     activity_type = _clean(nodes)
     if not activity_type:
         return None
     if activity_type.endswith(_TYPE_SUFFIX):
-        activity_type = activity_type[:-len(_TYPE_SUFFIX)].strip()
+        activity_type = activity_type[: -len(_TYPE_SUFFIX)].strip()
     return activity_type or None
 
 
-def _place_name_from_title(title: str) -> Optional[str]:
+def _place_name_from_title(title: str) -> str | None:
     """Recover the route/place name from the title (text after the first ' - ').
 
     The place permalink is only on the (unreachable) detail page, so we keep the
     name as plain text. Returns None when the title has no ' - ' separator.
     """
-    if ' - ' not in title:
+    if " - " not in title:
         return None
-    name = title.split(' - ', 1)[1].strip()
+    name = title.split(" - ", 1)[1].strip()
     return name or None
 
 
-def _extract_next_page_url(tree) -> Optional[str]:
+def _extract_next_page_url(tree) -> str | None:
     """Extract the next-page URL from pagination, if present.
 
     XPath: //nav[@class='pagination']//li[@class='next']/a/@href

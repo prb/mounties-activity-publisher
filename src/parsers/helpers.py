@@ -1,14 +1,14 @@
 """Shared parsing helpers used by both the detail and listing parsers."""
 
 from datetime import datetime
-import pytz
 
+import pytz
 
 # Range separators used for multi-day activities. We only publish the start
 # date, so we split on the first one we find.
 _DATE_RANGE_SEPARATORS = ("—", "–", " - ")
 
-_PACIFIC = pytz.timezone('America/Los_Angeles')
+_PACIFIC = pytz.timezone("America/Los_Angeles")
 
 
 def parse_activity_date(date_str: str) -> datetime:
@@ -36,7 +36,7 @@ def parse_activity_date(date_str: str) -> datetime:
         raise ValueError("Could not find activity date")
 
     # Collapse all internal/leading/trailing whitespace to single spaces.
-    normalized = ' '.join(date_str.split())
+    normalized = " ".join(date_str.split())
 
     # For multi-day activities, keep only the start date.
     for separator in _DATE_RANGE_SEPARATORS:
@@ -71,7 +71,7 @@ def parse_difficulty_rating(text: str) -> list[str]:
 
     # Remove "Difficulty:" prefix if present.
     if full_text.startswith("Difficulty:"):
-        full_text = full_text[len("Difficulty:"):].strip()
+        full_text = full_text[len("Difficulty:") :].strip()
 
     # Split by comma and collapse whitespace within each rating.
-    return [' '.join(r.split()) for r in full_text.split(',') if r.strip()]
+    return [" ".join(r.split()) for r in full_text.split(",") if r.strip()]

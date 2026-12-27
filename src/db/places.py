@@ -1,13 +1,12 @@
 """Place collection operations."""
 
-from typing import Optional
+
 from google.cloud.firestore_v1 import DocumentReference
 
 from ..models import Place
 from .firestore_client import get_firestore_client
 
-
-COLLECTION_NAME = 'places'
+COLLECTION_NAME = "places"
 
 
 def create_or_update_place(place: Place) -> DocumentReference:
@@ -36,8 +35,8 @@ def create_or_update_place(place: Place) -> DocumentReference:
 
     # Build data dict and omit None values
     data = {
-        'place_permalink': place.place_permalink,
-        'name': place.name,
+        "place_permalink": place.place_permalink,
+        "name": place.name,
     }
     # Remove keys with None values
     data = {k: v for k, v in data.items() if v is not None}
@@ -47,7 +46,7 @@ def create_or_update_place(place: Place) -> DocumentReference:
     return doc_ref
 
 
-def get_place(document_id: str) -> Optional[Place]:
+def get_place(document_id: str) -> Place | None:
     """
     Get a place by document ID.
 
@@ -71,8 +70,8 @@ def get_place(document_id: str) -> Optional[Place]:
 
     data = doc.to_dict()
     return Place(
-        place_permalink=data['place_permalink'],
-        name=data['name'],
+        place_permalink=data["place_permalink"],
+        name=data["name"],
     )
 
 

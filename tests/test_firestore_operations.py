@@ -6,29 +6,30 @@ These tests require the Firestore emulator to be running:
 Or set FIRESTORE_EMULATOR_HOST=localhost:8080
 """
 
-import pytest
 from datetime import datetime
+
+import pytest
 import pytz
 
-from src.models import Activity, Leader, Place
 from src.db import (
-    initialize_firebase,
-    get_firestore_client,
-    # Leaders
-    create_or_update_leader,
-    get_leader,
-    leader_exists,
-    # Places
-    create_or_update_place,
-    get_place,
-    place_exists,
+    activity_exists,
     # Activities
     create_activity,
+    # Leaders
+    create_or_update_leader,
+    # Places
+    create_or_update_place,
     get_activity,
+    get_firestore_client,
+    get_leader,
+    get_place,
+    initialize_firebase,
+    leader_exists,
+    place_exists,
     update_activity,
-    activity_exists,
     update_discord_message_id,
 )
+from src.models import Activity, Leader, Place
 
 pytestmark = pytest.mark.emulator
 
@@ -46,7 +47,7 @@ def cleanup_collections(firestore_client):
     yield
 
     # Clean up collections
-    for collection_name in ['activities', 'leaders', 'places']:
+    for collection_name in ["activities", "leaders", "places"]:
         docs = firestore_client.collection(collection_name).list_documents()
         for doc in docs:
             doc.delete()
@@ -56,8 +57,7 @@ def cleanup_collections(firestore_client):
 def sample_leader():
     """Create a sample leader."""
     return Leader(
-        leader_permalink="https://www.mountaineers.org/members/randy-oakley",
-        name="Randy Oakley"
+        leader_permalink="https://www.mountaineers.org/members/randy-oakley", name="Randy Oakley"
     )
 
 
@@ -66,7 +66,7 @@ def sample_place():
     """Create a sample place."""
     return Place(
         place_permalink="https://www.mountaineers.org/activities/routes-places/ski-resorts-nordic-centers/snoqualmie-summit-ski-areas",
-        name="Snoqualmie Summit Ski Areas"
+        name="Snoqualmie Summit Ski Areas",
     )
 
 
@@ -85,6 +85,7 @@ def sample_activity(sample_leader, sample_place):
 
 
 # Leader Tests
+
 
 def test_create_leader(sample_leader):
     """Test creating a leader."""
@@ -137,6 +138,7 @@ def test_leader_exists(sample_leader):
 
 
 # Place Tests
+
 
 def test_create_place(sample_place):
     """Test creating a place."""
@@ -191,6 +193,7 @@ def test_place_exists(sample_place):
 
 
 # Activity Tests
+
 
 def test_create_activity(sample_activity):
     """Test creating an activity."""
@@ -319,7 +322,9 @@ def test_update_discord_message_id(sample_activity):
     create_activity(sample_activity)
 
     # Update discord_message_id
-    update_discord_message_id("backcountry-ski-snowboard-snoqualmie-summit-west-2-2026-02-10", "1234567890")
+    update_discord_message_id(
+        "backcountry-ski-snowboard-snoqualmie-summit-west-2-2026-02-10", "1234567890"
+    )
 
     retrieved = get_activity("backcountry-ski-snowboard-snoqualmie-summit-west-2-2026-02-10")
 

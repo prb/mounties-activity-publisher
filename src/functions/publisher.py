@@ -1,17 +1,15 @@
 """Publisher Cloud Function - publishes activities to Discord."""
 
 import logging
-from typing import Dict, Any
-from datetime import datetime, timezone
+from typing import Any
 
 from ..db import get_activity, update_discord_message_id, update_publish_status
 from ..discord_client import DiscordRateLimitError, publish_activity_to_discord
 
-
 logger = logging.getLogger(__name__)
 
 
-def publisher_handler(activity_id: str = None) -> Dict[str, Any]:
+def publisher_handler(activity_id: str = None) -> dict[str, Any]:
     """
     Handle a publish task - send activity to Discord.
 
@@ -41,8 +39,8 @@ def publisher_handler(activity_id: str = None) -> Dict[str, Any]:
     try:
         if not activity_id:
             return {
-                'status': 'error',
-                'error': 'Missing required parameter: activity_id',
+                "status": "error",
+                "error": "Missing required parameter: activity_id",
             }
 
         logger.info(f"Publishing activity: {activity_id}")
@@ -51,19 +49,21 @@ def publisher_handler(activity_id: str = None) -> Dict[str, Any]:
         activity = get_activity(activity_id)
         if not activity:
             return {
-                'status': 'error',
-                'error': f'Activity not found: {activity_id}',
+                "status": "error",
+                "error": f"Activity not found: {activity_id}",
             }
 
         # Check if already published
         if activity.discord_message_id:
-            logger.info(f"Activity {activity_id} already published to Discord (message ID: {activity.discord_message_id}), skipping")
+            logger.info(
+                f"Activity {activity_id} already published to Discord (message ID: {activity.discord_message_id}), skipping"
+            )
             # Update status but NOT last_publish_success (per spec: only update when actually publishing)
             update_publish_status("Green", success=False)
             return {
-                'status': 'skipped',
-                'message_id': activity.discord_message_id,
-                'reason': 'Activity already published to Discord',
+                "status": "skipped",
+                "message_id": activity.discord_message_id,
+                "reason": "Activity already published to Discord",
             }
 
         # Publish to Discord
@@ -78,8 +78,8 @@ def publisher_handler(activity_id: str = None) -> Dict[str, Any]:
         update_publish_status("Green", success=True)
 
         return {
-            'status': 'success',
-            'message_id': message_id,
+            "status": "success",
+            "message_id": message_id,
         }
 
     except DiscordRateLimitError as e:
@@ -88,8 +88,8 @@ def publisher_handler(activity_id: str = None) -> Dict[str, Any]:
         update_publish_status("Yellow: Backing off.")
 
         return {
-            'status': 'error',
-            'error': str(e),
+            "status": "error",
+            "error": str(e),
         }
 
     except Exception as e:
@@ -100,6 +100,6 @@ def publisher_handler(activity_id: str = None) -> Dict[str, Any]:
         update_publish_status(f"Red: {error_message}")
 
         return {
-            'status': 'error',
-            'error': error_message,
+            "status": "error",
+            "error": error_message,
         }

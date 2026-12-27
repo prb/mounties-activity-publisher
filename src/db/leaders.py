@@ -1,13 +1,12 @@
 """Leader collection operations."""
 
-from typing import Optional
+
 from google.cloud.firestore_v1 import DocumentReference
 
 from ..models import Leader
 from .firestore_client import get_firestore_client
 
-
-COLLECTION_NAME = 'leaders'
+COLLECTION_NAME = "leaders"
 
 
 def create_or_update_leader(leader: Leader) -> DocumentReference:
@@ -36,8 +35,8 @@ def create_or_update_leader(leader: Leader) -> DocumentReference:
 
     # Build data dict and omit None values
     data = {
-        'leader_permalink': leader.leader_permalink,
-        'name': leader.name,
+        "leader_permalink": leader.leader_permalink,
+        "name": leader.name,
     }
     # Remove keys with None values
     data = {k: v for k, v in data.items() if v is not None}
@@ -47,7 +46,7 @@ def create_or_update_leader(leader: Leader) -> DocumentReference:
     return doc_ref
 
 
-def get_leader(document_id: str) -> Optional[Leader]:
+def get_leader(document_id: str) -> Leader | None:
     """
     Get a leader by document ID.
 
@@ -71,8 +70,8 @@ def get_leader(document_id: str) -> Optional[Leader]:
 
     data = doc.to_dict()
     return Leader(
-        leader_permalink=data['leader_permalink'],
-        name=data['name'],
+        leader_permalink=data["leader_permalink"],
+        name=data["name"],
     )
 
 

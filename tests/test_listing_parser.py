@@ -1,7 +1,8 @@
 """Tests for the single-pass listing parser."""
 
-import pytest
 from pathlib import Path
+
+import pytest
 
 from src.parsers.listing_parser import parse_activity_listing
 
@@ -23,44 +24,44 @@ def test_skips_non_activity_rows(activities):
     """The Route/Place row must be skipped; only the 3 activities remain."""
     assert len(activities) == 3
     for a in activities:
-        assert '/activities/activities/' in a.activity_permalink
+        assert "/activities/activities/" in a.activity_permalink
 
 
 def test_extracts_next_page_url(faceted_query_html):
     _, next_url = parse_activity_listing(faceted_query_html)
     assert next_url is not None
-    assert '@@faceted_query' in next_url
-    assert 'b_start:int=20' in next_url
+    assert "@@faceted_query" in next_url
+    assert "b_start:int=20" in next_url
 
 
 def test_full_field_extraction(activities):
     a = activities[0]
-    assert a.document_id == 'backcountry-ski-snowboard-snoqualmie-summit-west-2-2025-12-09'
-    assert a.title == 'Backcountry Ski/Snowboard - Snoqualmie Summit West'
-    assert a.description.startswith('Tuesday night headlamp')
-    assert a.difficulty_rating == ['M1 Intermediate Ski']
-    assert a.branch == 'Foothills Branch'
-    assert a.leader.name == 'Randy Oakley'
-    assert a.leader.leader_permalink == 'https://www.mountaineers.org/members/randolph-oakley'
-    assert a.leader.document_id == 'randolph-oakley'
+    assert a.document_id == "backcountry-ski-snowboard-snoqualmie-summit-west-2-2025-12-09"
+    assert a.title == "Backcountry Ski/Snowboard - Snoqualmie Summit West"
+    assert a.description.startswith("Tuesday night headlamp")
+    assert a.difficulty_rating == ["M1 Intermediate Ski"]
+    assert a.branch == "Foothills Branch"
+    assert a.leader.name == "Randy Oakley"
+    assert a.leader.leader_permalink == "https://www.mountaineers.org/members/randolph-oakley"
+    assert a.leader.document_id == "randolph-oakley"
 
 
 def test_activity_type_strips_trip_suffix(activities):
     """'Backcountry Skiing Trip' -> 'Backcountry Skiing' so the emoji lookup works."""
-    assert activities[0].activity_type == 'Backcountry Skiing'
+    assert activities[0].activity_type == "Backcountry Skiing"
 
 
 def test_place_name_from_title(activities):
     """Place name is the text after the first ' - ', place object stays None."""
     assert activities[0].place is None
-    assert activities[0].place_name == 'Snoqualmie Summit West'
-    assert activities[1].place_name == 'Mount Baker Backcountry'
+    assert activities[0].place_name == "Snoqualmie Summit West"
+    assert activities[1].place_name == "Mount Baker Backcountry"
 
 
 def test_missing_place_in_title(activities):
     """Titles with no ' - ' separator yield place_name None."""
     full_moon = activities[2]
-    assert full_moon.title == 'Full Moon Ski'
+    assert full_moon.title == "Full Moon Ski"
     assert full_moon.place_name is None
     assert full_moon.place is None
 
@@ -78,7 +79,7 @@ def test_multi_day_uses_start_date(activities):
 
 
 def test_multiple_difficulties(activities):
-    assert activities[1].difficulty_rating == ['M2 Advanced Ski', 'M3G Advanced Glacier Ski']
+    assert activities[1].difficulty_rating == ["M2 Advanced Ski", "M3G Advanced Glacier Ski"]
 
 
 def test_branch_optional(activities):
@@ -119,12 +120,12 @@ def test_place_name_with_multiple_hyphens():
 
 
 def test_empty_html():
-    assert parse_activity_listing('') == ([], None)
-    assert parse_activity_listing('   ') == ([], None)
+    assert parse_activity_listing("") == ([], None)
+    assert parse_activity_listing("   ") == ([], None)
 
 
 def test_garbage_html():
-    activities, next_url = parse_activity_listing('not really <<< html')
+    activities, next_url = parse_activity_listing("not really <<< html")
     assert activities == []
     assert next_url is None
 

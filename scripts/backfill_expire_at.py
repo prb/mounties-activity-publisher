@@ -40,9 +40,9 @@ def backfill(client: firestore.Client, apply: bool) -> tuple[int, int]:
     for doc in client.collection(COLLECTION_NAME).stream():
         examined += 1
         data = doc.to_dict() or {}
-        if data.get('expire_at') is not None:
+        if data.get("expire_at") is not None:
             continue
-        activity_date = data.get('activity_date')
+        activity_date = data.get("activity_date")
         if activity_date is None:
             print(f"  skipping {doc.id}: no activity_date")
             continue
@@ -51,7 +51,7 @@ def backfill(client: firestore.Client, apply: bool) -> tuple[int, int]:
         updated += 1
         print(f"  {doc.id}: expire_at -> {expire_at.isoformat()}")
         if apply:
-            batch.update(doc.reference, {'expire_at': expire_at})
+            batch.update(doc.reference, {"expire_at": expire_at})
             pending += 1
             if pending >= BATCH_SIZE:
                 batch.commit()
@@ -65,21 +65,21 @@ def backfill(client: firestore.Client, apply: bool) -> tuple[int, int]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('--apply', action='store_true', help='write changes (default is a dry run)')
+    parser.add_argument("--apply", action="store_true", help="write changes (default is a dry run)")
     args = parser.parse_args()
 
-    project = os.environ.get('GCP_PROJECT', '').strip()
+    project = os.environ.get("GCP_PROJECT", "").strip()
     if not project:
-        print('GCP_PROJECT environment variable is not set.', file=sys.stderr)
+        print("GCP_PROJECT environment variable is not set.", file=sys.stderr)
         return 2
 
-    mode = 'APPLY' if args.apply else 'DRY RUN'
+    mode = "APPLY" if args.apply else "DRY RUN"
     print(f"{mode}: project={project}, retention={ACTIVITY_RETENTION_DAYS} days")
     examined, updated = backfill(firestore.Client(project=project), args.apply)
-    verb = 'updated' if args.apply else 'would update'
+    verb = "updated" if args.apply else "would update"
     print(f"Examined {examined} activities; {verb} {updated}.")
     return 0
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     raise SystemExit(main())
