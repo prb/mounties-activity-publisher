@@ -1,12 +1,49 @@
 """Publisher Cloud Function - publishes activities to Discord."""
 
 import logging
+import time
 from typing import Any
 
 from ..db import get_activity, update_discord_message_id, update_publish_status
 from ..discord_client import DiscordRateLimitError, publish_activity_to_discord
 
 logger = logging.getLogger(__name__)
+
+# After Discord accepts a message, recording its ID in Firestore is what stops
+# the catchup from posting the activity again, so retry that write.
+RECORD_MESSAGE_ATTEMPTS = 3
+RECORD_MESSAGE_RETRY_DELAY_SECONDS = 1.0
+
+
+def _record_message_id(activity_id: str, message_id: str) -> None:
+    """Store the Discord message ID, retrying transient Firestore failures.
+
+    Raises the last error if every attempt fails. A missing activity
+    (ValueError) is not transient and is raised immediately. Either way the
+    posted message ID is logged at error level, so the alert email carries it.
+    """
+    for attempt in range(1, RECORD_MESSAGE_ATTEMPTS + 1):
+        try:
+            update_discord_message_id(activity_id, message_id)
+            return
+        except ValueError:
+            logger.error(
+                f"Activity {activity_id} was posted to Discord (message ID: {message_id}) "
+                "but the activity document does not exist, so the ID was not recorded"
+            )
+            raise
+        except Exception as e:
+            if attempt == RECORD_MESSAGE_ATTEMPTS:
+                logger.error(
+                    f"Activity {activity_id} was posted to Discord (message ID: {message_id}) "
+                    f"but the ID could not be recorded after {attempt} attempts; the next "
+                    f"catchup will post it again: {e}"
+                )
+                raise
+            logger.warning(
+                f"Recording message ID for {activity_id} failed (attempt {attempt}): {e}"
+            )
+            time.sleep(RECORD_MESSAGE_RETRY_DELAY_SECONDS)
 
 
 def publisher_handler(activity_id: str | None = None) -> dict[str, Any]:
@@ -73,7 +110,7 @@ def publisher_handler(activity_id: str | None = None) -> dict[str, Any]:
         logger.info(f"Published activity {activity_id} to Discord (message ID: {message_id})")
 
         # Update activity with message ID
-        update_discord_message_id(activity_id, message_id)
+        _record_message_id(activity_id, message_id)
         logger.info(f"Updated activity {activity_id} with discord_message_id: {message_id}")
 
         # Update bookkeeping status (with success=True since we actually published)

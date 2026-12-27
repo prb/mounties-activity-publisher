@@ -1,0 +1,29 @@
+version: 2
+updates:
+  # Dependabot updates uv.lock only. For a runtime dependency, CI on the
+  # Dependabot PR fails until requirements.txt is regenerated and pushed to
+  # that PR's branch (see OPERATIONS.md); do that before merging.
+  - package-ecosystem: "uv"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 3
+    groups:
+      minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 3
+    groups:
+      actions:
+        patterns:
+          - "*"
